@@ -16,6 +16,8 @@ use crate::{
 };
 use anyhow::{Context, Result, bail, ensure};
 pub use audio::OutputVolume;
+#[cfg(all(feature = "soloist-native-audio", target_os = "macos"))]
+pub(crate) use audio::set_output;
 pub use protocol::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::json;

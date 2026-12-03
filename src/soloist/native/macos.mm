@@ -10,6 +10,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <thread>
 #include <vector>
 namespace {
@@ -17,6 +18,10 @@ void check(OSStatus status) { if (status != noErr) throw status; }
 AudioObjectPropertyAddress property(AudioObjectPropertySelector selector) {
     return {selector, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
 }
+// The CoreAudio UID of Spotifast's chosen output, or nil for the default.
+// Spotifast sets it whenever its output setting changes.
+std::mutex chosenLock;
+NSString *chosenUID = nil;
 template<class T> T get(AudioObjectID object, AudioObjectPropertySelector selector) {
     T value{}; UInt32 size = sizeof value; auto address = property(selector);
     check(AudioObjectGetPropertyData(object, &address, 0, nullptr, &size, &value));
@@ -91,12 +96,12 @@ struct API_AVAILABLE(macos(14.2)) Route {
     std::atomic<bool> audible{false}, overflow{false}, resetOutput{false};
     std::atomic<OSStatus> error{noErr};
     bool muted = false;
-    // The CoreAudio UID of Spotifast's chosen output, or nil for the default.
-    NSString *chosen = nil;
     Route(void *ctx, Control ctl) : context(ctx), control(ctl) {}
     // Where the processed audio plays: the chosen device while it exists,
     // otherwise the system default, as built-in playback does.
     AudioObjectID target() {
+        NSString *chosen;
+        { std::lock_guard<std::mutex> lock(chosenLock); chosen = chosenUID; }
         if (chosen) {
             CFStringRef uid = (__bridge CFStringRef)chosen;
             AudioObjectID found = 0; UInt32 size = sizeof found;
@@ -187,13 +192,17 @@ struct API_AVAILABLE(macos(14.2)) Route {
         check(AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)aggregate, &device));
         check(AudioDeviceCreateIOProcID(device, capture, this, &io));
         check(AudioDeviceStart(device, io));
-        // Prepare a silent output before muting Soloist. The queue plays on
-        // `output`; a change of it restarts the route to renegotiate its format.
+        // Prepare a silent output before muting Soloist.
+        play();
+        return true;
+    }
+    // (Re)creates the output queue on `output`; the tap and its mute stay.
+    void play() {
+        if (queue) { AudioQueueStop(queue, true); AudioQueueDispose(queue, true); queue = nullptr; }
         check(AudioQueueNewOutput(&format, render, this, nullptr, nullptr, 0, &queue));
-        if (output != get<AudioObjectID>(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultOutputDevice)) {
-            CFStringRef uid = (__bridge CFStringRef)chosen;
-            check(AudioQueueSetProperty(queue, kAudioQueueProperty_CurrentDevice, &uid, sizeof uid));
-        }
+        CFStringRef uid = get<CFStringRef>(output, kAudioDevicePropertyDeviceUID);
+        OSStatus status = AudioQueueSetProperty(queue, kAudioQueueProperty_CurrentDevice, &uid, sizeof uid);
+        CFRelease(uid); check(status);
         check(AudioQueueSetParameter(queue, kAudioQueueParam_Volume, 1));
         const UInt32 bytes = static_cast<UInt32>(format.mSampleRate / 100) * 8;
         for (int i = 0; i < 3; ++i) {
@@ -201,7 +210,6 @@ struct API_AVAILABLE(macos(14.2)) Route {
             check(AudioQueueAllocateBuffer(queue, bytes, &buffer)); render(this, queue, buffer);
         }
         check(AudioQueueStart(queue, nullptr));
-        return true;
     }
     void mute() {
         description.muteBehavior = CATapMutedWhenTapped;
@@ -224,7 +232,11 @@ struct API_AVAILABLE(macos(14.2)) Route {
             if (now >= nextCheck) {
                 nextCheck = now + std::chrono::milliseconds(500);
                 auto current = get<AudioStreamBasicDescription>(tap, kAudioTapPropertyFormat);
-                if (output != target() || source != get<AudioObjectID>(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultOutputDevice)
+                // A new output (setting or system default) moves the queue live.
+                if (auto next = target(); next != output) { output = next; resetOutput.store(true); play(); }
+                // Soloist moving to another device, or a new format or stereo pair on
+                // it, needs a new tap: restart the route.
+                if (source != get<AudioObjectID>(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultOutputDevice)
                     || current.mSampleRate != tapFormat.mSampleRate || current.mFormatFlags != tapFormat.mFormatFlags
                     || current.mChannelsPerFrame != tapFormat.mChannelsPerFrame || layout(source) != channels)
                     throw static_cast<OSStatus>(kAudioHardwareBadDeviceError);
@@ -245,10 +257,9 @@ struct API_AVAILABLE(macos(14.2)) Route {
         }
     }
 };
-int run(uint32_t pid, const char *device, void *context, Control control, Process process, Event event) API_AVAILABLE(macos(14.2));
-int run(uint32_t pid, const char *device, void *context, Control control, Process process, Event event) {
+int run(uint32_t pid, void *context, Control control, Process process, Event event) API_AVAILABLE(macos(14.2));
+int run(uint32_t pid, void *context, Control control, Process process, Event event) {
     Route route(context, control);
-    if (device && *device) route.chosen = [NSString stringWithUTF8String:device];
     try {
         while (!(control(context) & 1) && !route.open(static_cast<pid_t>(pid)))
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -266,9 +277,15 @@ int run(uint32_t pid, const char *device, void *context, Control control, Proces
 }
 }
 // `device` is the CoreAudio UID Spotifast's output setting saved, or null.
-extern "C" int spotifast_soloist_audio_on(uint32_t pid, const char *device, void *context, Control control, Process process, Event event) {
+extern "C" void spotifast_soloist_output(const char *device) {
     @autoreleasepool {
-        if (@available(macOS 14.2, *)) return run(pid, device, context, control, process, event);
+        NSString *uid = device && *device ? [NSString stringWithUTF8String:device] : nil;
+        std::lock_guard<std::mutex> lock(chosenLock); chosenUID = uid;
+    }
+}
+extern "C" int spotifast_soloist_audio(uint32_t pid, void *context, Control control, Process process, Event event) {
+    @autoreleasepool {
+        if (@available(macOS 14.2, *)) return run(pid, context, control, process, event);
         return static_cast<int>(kAudioHardwareUnsupportedOperationError);
     }
 }

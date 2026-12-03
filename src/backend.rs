@@ -2521,6 +2521,9 @@ impl Worker {
                     // Audio settings must not revert a proxy change whose UI
                     // acknowledgement was still in flight when this was clicked.
                     config.proxy = self.engine_config.proxy.clone();
+                    // A running Soloist route follows a new output without a restart.
+                    #[cfg(all(feature = "soloist-native-audio", target_os = "macos"))]
+                    crate::soloist::set_output(config.audio_device.as_deref());
                     self.engine_config = config;
                     self.replace_engine();
                 }

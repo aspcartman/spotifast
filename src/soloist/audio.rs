@@ -184,6 +184,8 @@ impl State {
 ))]
 #[path = "native.rs"]
 mod native;
+#[cfg(all(feature = "soloist-native-audio", target_os = "macos"))]
+pub(crate) use native::set_output;
 
 pub struct Bridge {
     #[cfg(target_os = "linux")]
