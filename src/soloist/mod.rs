@@ -566,6 +566,16 @@ async fn process(player: Player<'_>, mut stopped: watch::Receiver<bool>) -> Resu
     } else {
         None
     };
+    // macOS: through Spotifast's `--soloist-exec`, so Soloist becomes its own
+    // responsible process (see `spotifast.rs`) and SoundSource can route it
+    // apart from Spotifast. Tests run without the Spotifast executable.
+    #[cfg(all(target_os = "macos", not(test)))]
+    let mut command = {
+        let mut command = tokio::process::Command::new(std::env::current_exe()?);
+        command.arg("--soloist-exec").arg(build.path(root));
+        command
+    };
+    #[cfg(not(all(target_os = "macos", not(test))))]
     let mut command = tokio::process::Command::new(build.path(root));
     #[cfg(target_os = "linux")]
     if let Some(bridge) = &bridge {
