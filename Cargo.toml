@@ -1,7 +1,7 @@
 [package]
 name = "spotifast"
 default-run = "spotifast"
-version = "0.17.2"
+version = "0.17.3"
 edition = "2024"
 rust-version = "1.98"
 license = "MIT"
@@ -25,6 +25,9 @@ clap = { version = "4.5", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 log = "0.4"
+# Watches the skins folder, so a rewritten skin is read again. Already in the
+# tree through fastframe-theme, which watches the themes folder the same way.
+notify = "8"
 # One protected-store API, with only each target's native provider below.
 # Durable Spotify grants must not be copied into ordinary state JSON.
 keyring-core = "1"
@@ -37,59 +40,59 @@ egui_extras = { version = "0.37.0", features = ["image", "svg"] }
 # The shared foundation of Spotifast, ZapFast, RekordFlash and TonePush
 # (crmne/fastframe). Every crate comes from the same revision; move them
 # together. Dock icons and badges share the same foundation as the tray.
-fastframe-text = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
-fastframe-fonts = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
-fastframe-icons = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
-fastframe-theme = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-text = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
+fastframe-fonts = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
+fastframe-icons = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
+fastframe-theme = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # Colour emoji in the platform's own style (Apple Color Emoji, Segoe UI
 # Emoji, the desktop's colour emoji font), in every text through its egui
 # plugin.
-fastframe-emoji = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-emoji = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # Catalogs compiled from PO files at build time (see build.rs) and the
 # system's preferred languages. No libintl or runtime catalog parsing.
-fastframe-i18n = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-i18n = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The log file for bug reports and the panic log (env_logger underneath).
-fastframe-log = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-log = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The tray item, so closing the window can keep the music playing:
 # StatusNotifier on Linux, the notification area on Windows, the menu bar
 # on macOS.
-fastframe-tray = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-tray = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # Keeps the app running without a window around eframe::run_native.
-fastframe-shell = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-shell = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # Opens the window, and says in a native dialog why when the computer has no
 # usable GPU. aspcartman/fastframe's wgpu branch tries wgpu only.
-fastframe-graphics = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-graphics = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The title bar the app draws itself: the header drag and double-click on
 # every platform, and on Windows and Linux the caption buttons and resizable
 # edges when the listener turns the platform's frame off.
-fastframe-titlebar = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-titlebar = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # Self-update from GitHub releases, on the reqwest client below.
-fastframe-update = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7", features = ["reqwest"] }
+fastframe-update = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f", features = ["reqwest"] }
 # Settings, the session, the history, caches and the credential markers
 # are replaced whole: a temporary file beside each, synced to the disk, then
 # moved over it (written through on Windows), so a crash never leaves half.
-fastframe-file = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-file = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The device's power, session and network state: energy saver, battery,
 # display, lock, the internet's reach and cost, sleep and wake, and the App
 # Nap activity local playback holds on macOS.
-fastframe-power = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-power = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The audio device stream, and the only audio output on every platform: it
 # pauses, so a paused player costs no CPU (#636), follows the default output
 # and reopens after a failure. On Linux it plays through cpal's default host:
 # PipeWire, then PulseAudio, then ALSA. librespot's own backends (rodio,
 # PulseAudio) are left out.
-fastframe-audio = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-audio = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The wheel step, the Linux touchpad scale and glide, and the axis a scroll
 # gesture holds.
-fastframe-scroll = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-scroll = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # Starting at login, with the window or in the tray (#122).
-fastframe-autostart = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-autostart = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # One running copy per user: a lock and a private channel that a second
 # launch and the command line hand their requests to.
-fastframe-instance = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-instance = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The config, state and cache folders: the per-user ones, or for a copy from
 # the portable Windows zip, spotifast-data next to the executable (#703).
-fastframe-dirs = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-dirs = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # The Downloads folder an update notice names (fastframe-dirs already builds
 # it). Tests also pin that installed copies keep the folders they had before
 # fastframe-dirs.
@@ -97,7 +100,7 @@ directories = "6"
 # The desktop's media controls: MPRIS on Linux, the media overlay on
 # Windows, Now Playing on macOS. The media keys and those panels send
 # commands back, and closing the window keeps the music playing.
-fastframe-now-playing = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-now-playing = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 # Reading installed fonts for MilkDrop's overlays, the Winamp playlist's
 # pixel text, and the playlist face. skrifa is the parser epaint already
 # rasterizes with, and the version has to track epaint's or the binary
@@ -225,7 +228,7 @@ glutin-winit = { version = "0.5", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The packaged Dock artwork also identifies unbundled Cargo runs.
-fastframe-dock = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7" }
+fastframe-dock = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f" }
 apple-native-keyring-store = { version = "1.0.2", features = ["keychain"] }
 # The application menus and Dock menu (src/mac_menu.rs). "exception" lets
 # src/mac_touchbar_crash_guard.rs catch a specific AppKit Objective-C
@@ -267,7 +270,7 @@ x11rb = { version = "0.13", default-features = false }
 cc = { version = "1", optional = true }
 # Drops unfinished PO entries and compiles catalog text and gettext plural
 # expressions to Rust. Ordinary builds do not need gettext tools.
-fastframe-i18n = { git = "https://github.com/aspcartman/fastframe", rev = "77158155adf95c15ca36be36e08c9596be5634e7", features = ["build"] }
+fastframe-i18n = { git = "https://github.com/aspcartman/fastframe", rev = "3260f27953ba8bf91ab00b5f57f059a3c4a96a1f", features = ["build"] }
 
 [dev-dependencies]
 # Checks that every catalog covers the template and keeps its placeholders.
@@ -363,13 +366,15 @@ hyper-proxy2 = { git = "https://github.com/crmne/hyper-proxy2", rev = "efca48113
 # local files played at any sample rate (#1838) and in any channel
 # layout (#1840), audio keys asked for one at a time with a back-off after
 # a refusal (#1844), loads dropped once skipped past (#1845), and the key
-# prefetched for the next track only (#1846).
+# prefetched for the next track only (#1846), local files indexed once
+# with only the start of each read (#1877), and a cached file kept when its
+# audio key is refused (#1878).
 # Every librespot crate comes from the fork so one copy exists. Drop each
 # patch once upstream merges it.
-librespot-audio = { git = "https://github.com/crmne/librespot", rev = "8ba22cd44168155b490e56aba80875771f27b75c" }
-librespot-connect = { git = "https://github.com/crmne/librespot", rev = "8ba22cd44168155b490e56aba80875771f27b75c" }
-librespot-core = { git = "https://github.com/crmne/librespot", rev = "8ba22cd44168155b490e56aba80875771f27b75c" }
-librespot-metadata = { git = "https://github.com/crmne/librespot", rev = "8ba22cd44168155b490e56aba80875771f27b75c" }
-librespot-oauth = { git = "https://github.com/crmne/librespot", rev = "8ba22cd44168155b490e56aba80875771f27b75c" }
-librespot-playback = { git = "https://github.com/crmne/librespot", rev = "8ba22cd44168155b490e56aba80875771f27b75c" }
-librespot-protocol = { git = "https://github.com/crmne/librespot", rev = "8ba22cd44168155b490e56aba80875771f27b75c" }
+librespot-audio = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
+librespot-connect = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
+librespot-core = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
+librespot-metadata = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
+librespot-oauth = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
+librespot-playback = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
+librespot-protocol = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93" }
