@@ -1880,8 +1880,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-audio"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "cpal",
  "libc",
@@ -1892,8 +1892,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-autostart"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "fastframe-file",
  "log",
@@ -1906,8 +1906,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-desktop"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "log",
  "mac-usernotifications",
@@ -1916,16 +1916,16 @@ dependencies = [
 
 [[package]]
 name = "fastframe-dirs"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "directories",
 ]
 
 [[package]]
 name = "fastframe-dock"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "log",
  "objc2 0.6.5",
@@ -1938,8 +1938,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-emoji"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "egui",
  "fastframe-fonts",
@@ -1956,8 +1956,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-file"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "log",
  "windows-sys 0.60.2",
@@ -1965,8 +1965,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-fonts"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "directories",
  "egui",
@@ -1978,8 +1978,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-graphics"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "eframe",
  "log",
@@ -1991,8 +1991,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-i18n"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "include-po",
  "polib",
@@ -2002,16 +2002,16 @@ dependencies = [
 
 [[package]]
 name = "fastframe-icons"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "egui",
 ]
 
 [[package]]
 name = "fastframe-instance"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "directories",
  "getrandom 0.4.3",
@@ -2020,8 +2020,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-log"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "env_logger",
  "jiff",
@@ -2030,8 +2030,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-now-playing"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "fastframe-desktop",
  "log",
@@ -2043,8 +2043,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-power"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "log",
  "objc2 0.6.5",
@@ -2055,16 +2055,16 @@ dependencies = [
 
 [[package]]
 name = "fastframe-scroll"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "egui",
 ]
 
 [[package]]
 name = "fastframe-shell"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "eframe",
  "egui",
@@ -2079,8 +2079,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-text"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "egui",
  "zbus",
@@ -2088,8 +2088,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-theme"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "directories",
  "egui",
@@ -2101,8 +2101,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-titlebar"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "directories",
  "eframe",
@@ -2117,8 +2117,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-tray"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "ksni",
  "log",
@@ -2131,8 +2131,8 @@ dependencies = [
 
 [[package]]
 name = "fastframe-update"
-version = "0.16.1"
-source = "git+https://github.com/aspcartman/fastframe?rev=77158155adf95c15ca36be36e08c9596be5634e7#77158155adf95c15ca36be36e08c9596be5634e7"
+version = "0.17.2"
+source = "git+https://github.com/aspcartman/fastframe?rev=3260f27953ba8bf91ab00b5f57f059a3c4a96a1f#3260f27953ba8bf91ab00b5f57f059a3c4a96a1f"
 dependencies = [
  "anyhow",
  "fastframe-dirs",
@@ -3491,7 +3491,7 @@ dependencies = [
 [[package]]
 name = "librespot-audio"
 version = "0.8.0"
-source = "git+https://github.com/crmne/librespot?rev=8ba22cd44168155b490e56aba80875771f27b75c#8ba22cd44168155b490e56aba80875771f27b75c"
+source = "git+https://github.com/crmne/librespot?rev=46053103d75932e3fa66250d794d4dd827e67c93#46053103d75932e3fa66250d794d4dd827e67c93"
 dependencies = [
  "aes 0.8.4",
  "bytes",
@@ -3510,7 +3510,7 @@ dependencies = [
 [[package]]
 name = "librespot-connect"
 version = "0.8.0"
-source = "git+https://github.com/crmne/librespot?rev=8ba22cd44168155b490e56aba80875771f27b75c#8ba22cd44168155b490e56aba80875771f27b75c"
+source = "git+https://github.com/crmne/librespot?rev=46053103d75932e3fa66250d794d4dd827e67c93#46053103d75932e3fa66250d794d4dd827e67c93"
 dependencies = [
  "futures-util",
  "librespot-core",
@@ -3529,7 +3529,7 @@ dependencies = [
 [[package]]
 name = "librespot-core"
 version = "0.8.0"
-source = "git+https://github.com/crmne/librespot?rev=8ba22cd44168155b490e56aba80875771f27b75c#8ba22cd44168155b490e56aba80875771f27b75c"
+source = "git+https://github.com/crmne/librespot?rev=46053103d75932e3fa66250d794d4dd827e67c93#46053103d75932e3fa66250d794d4dd827e67c93"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",
@@ -3587,7 +3587,7 @@ dependencies = [
 [[package]]
 name = "librespot-metadata"
 version = "0.8.0"
-source = "git+https://github.com/crmne/librespot?rev=8ba22cd44168155b490e56aba80875771f27b75c#8ba22cd44168155b490e56aba80875771f27b75c"
+source = "git+https://github.com/crmne/librespot?rev=46053103d75932e3fa66250d794d4dd827e67c93#46053103d75932e3fa66250d794d4dd827e67c93"
 dependencies = [
  "async-trait",
  "bytes",
@@ -3604,7 +3604,7 @@ dependencies = [
 [[package]]
 name = "librespot-oauth"
 version = "0.8.0"
-source = "git+https://github.com/crmne/librespot?rev=8ba22cd44168155b490e56aba80875771f27b75c#8ba22cd44168155b490e56aba80875771f27b75c"
+source = "git+https://github.com/crmne/librespot?rev=46053103d75932e3fa66250d794d4dd827e67c93#46053103d75932e3fa66250d794d4dd827e67c93"
 dependencies = [
  "log",
  "oauth2",
@@ -3618,7 +3618,7 @@ dependencies = [
 [[package]]
 name = "librespot-playback"
 version = "0.8.0"
-source = "git+https://github.com/crmne/librespot?rev=8ba22cd44168155b490e56aba80875771f27b75c#8ba22cd44168155b490e56aba80875771f27b75c"
+source = "git+https://github.com/crmne/librespot?rev=46053103d75932e3fa66250d794d4dd827e67c93#46053103d75932e3fa66250d794d4dd827e67c93"
 dependencies = [
  "form_urlencoded",
  "futures-util",
@@ -3639,7 +3639,7 @@ dependencies = [
 [[package]]
 name = "librespot-protocol"
 version = "0.8.0"
-source = "git+https://github.com/crmne/librespot?rev=8ba22cd44168155b490e56aba80875771f27b75c#8ba22cd44168155b490e56aba80875771f27b75c"
+source = "git+https://github.com/crmne/librespot?rev=46053103d75932e3fa66250d794d4dd827e67c93#46053103d75932e3fa66250d794d4dd827e67c93"
 dependencies = [
  "protobuf",
  "protobuf-codegen",
@@ -6290,7 +6290,7 @@ dependencies = [
 
 [[package]]
 name = "spotifast"
-version = "0.17.2"
+version = "0.17.3"
 dependencies = [
  "aes 0.8.4",
  "anyhow",
@@ -6346,6 +6346,7 @@ dependencies = [
  "md-5",
  "mdns-sd",
  "memmap2",
+ "notify",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
