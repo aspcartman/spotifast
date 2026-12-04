@@ -425,7 +425,7 @@ fn list(app: &mut App, view: &mut View, rows: &[Row], height: u32) {
         let rect = view.rect(line);
         let response = view.ui.interact(
             rect,
-            egui::Id::new(("playlist-row", scroll + offset)),
+            egui::Id::unique(("playlist-row", scroll + offset)),
             Sense::click(),
         );
         crate::autoscroll::row(view.ui, &response);

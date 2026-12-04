@@ -363,7 +363,7 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.window_fill = palette.overlay;
     visuals.extreme_bg_color = palette.surface;
     visuals.faint_bg_color = palette.surface;
-    visuals.code_bg_color = palette.surface;
+    visuals.code.bg_color = palette.surface;
     visuals.override_text_color = Some(palette.text);
     visuals.weak_text_color = Some(palette.secondary);
     visuals.hyperlink_color = palette.text;
@@ -409,7 +409,8 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.widgets.open.bg_fill = palette.surface_hover;
     visuals.widgets.open.weak_bg_fill = palette.surface_hover;
     visuals.text_cursor.stroke = Stroke::new(2.0, palette.accent);
-    visuals.striped = false;
+    visuals.grid.striped = false;
+    visuals.table.striped = false;
     visuals.slider_trailing_fill = true;
     visuals.handle_shape = egui::style::HandleShape::Circle;
 
@@ -616,7 +617,7 @@ pub fn icon_button(
     let edge = size + ICON_BUTTON_PAD;
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(edge), Sense::click());
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), tooltip)
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tooltip)
     });
     if ui.is_rect_visible(rect) {
         let tint = if response.hovered() || response.has_focus() {
@@ -658,7 +659,7 @@ pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     let ppp = ui.ctx().pixels_per_point();
     // The raster keeps two pixels of margin on each side of the disc.
     let pixels = (diameter * ppp).round() as usize + 4;
-    let id = egui::Id::new(("spotifast-logo", pixels));
+    let id = egui::Id::unique(("spotifast-logo", pixels));
     let texture = ui
         .ctx()
         .data(|data| data.get_temp::<egui::TextureHandle>(id))
@@ -695,7 +696,7 @@ pub fn circle_button(
 ) -> Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(diameter), Sense::click());
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), tooltip)
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tooltip)
     });
     if ui.is_rect_visible(rect) {
         let hovered = response.hovered();
@@ -729,7 +730,7 @@ pub fn circle_spinner(
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(diameter), Sense::hover());
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
-            egui::WidgetType::ProgressIndicator,
+            egui::Role::ProgressIndicator,
             ui.is_enabled(),
             tooltip,
         )
@@ -762,7 +763,7 @@ pub fn pill_button(ui: &mut egui::Ui, palette: &Palette, label: &str, primary: b
     let size = galley.size() + padding * 2.0;
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label)
     });
     if ui.is_rect_visible(rect) {
         let hovered = response.hovered();
@@ -836,7 +837,7 @@ fn soft_button_inner(
     let size = Vec2::new(galley.size().x + icon_width, galley.size().y) + padding * 2.0;
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label)
     });
     let icon_rect = egui::Rect::from_center_size(
         egui::pos2(rect.left() + padding.x + icon_size / 2.0, rect.center().y),
@@ -851,7 +852,7 @@ fn soft_button_inner(
         );
         dismiss.widget_info(|| {
             egui::WidgetInfo::labeled(
-                egui::WidgetType::Button,
+                egui::Role::Button,
                 ui.is_enabled(),
                 format!("Remove {label}"),
             )
@@ -917,7 +918,7 @@ pub fn visualiser_frame(ctx: &egui::Context, rate: Option<u32>) {
         return;
     }
     let interval = 1.0 / f64::from(rate);
-    let id = egui::Id::new("visualiser-frame-due");
+    let id = egui::Id::unique("visualiser-frame-due");
     let now = ctx.input(|input| input.time);
     let pass = ctx.cumulative_pass_nr();
     let (mut due, seen) = ctx
@@ -1037,7 +1038,7 @@ pub fn link(
         )
     };
     response
-        .widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Link, ui.is_enabled(), &text));
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, ui.is_enabled(), &text));
     focus_ring(ui, &response);
     if response.hovered() {
         let rect = response.rect;
@@ -1077,14 +1078,16 @@ mod tests {
             .values()
             .flat_map(|deltas| deltas.iter())
             .find_map(|delta| match &delta.image {
-                egui::ImageData::Color(image) if image.size == [84, 84] => Some(image.clone()),
+                egui::ImageData::Color(image) if image.resolution() == [84, 84] => {
+                    Some(image.clone())
+                }
                 _ => None,
             })
             .expect("the logo's texture");
         let icon = crate::util::app_icon_rgba(84);
         for (x, y) in [(42, 10), (47, 42), (42, 4)] {
             let expected = &icon[(y * 84 + x) * 4..(y * 84 + x) * 4 + 4];
-            let got = uploaded.pixels[y * 84 + x].to_srgba_unmultiplied();
+            let got = uploaded.pixels()[y * 84 + x].to_srgba_unmultiplied();
             assert_eq!(&got[..], expected, "pixel {x},{y}");
         }
         output.textures_delta.clear();

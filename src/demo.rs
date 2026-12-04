@@ -2463,7 +2463,7 @@ mod tests {
                     crate::settings::ThemeChoice::Dark
                 };
                 app.actions.push(Action::SettingsChanged);
-                let scrolled = egui::Id::new(("page-scrolled", page.encode()));
+                let scrolled = egui::Id::unique(("page-scrolled", page.encode()));
                 let mut time = 0.0;
                 let mut frame = |app: &mut App, events: Vec<egui::Event>| -> f32 {
                     time += 1.0 / 60.0;
@@ -2599,7 +2599,7 @@ mod tests {
         for page in [Page::LikedSongs, Page::Album("alb0".into())] {
             let (ctx, mut app) = accessible_app(&format!("page-navigation-{}", page.encode()));
             app.open(page.clone());
-            let scrolled = egui::Id::new(("page-scrolled", page.encode()));
+            let scrolled = egui::Id::unique(("page-scrolled", page.encode()));
             let mut time = 0.0;
             let mut frame = |app: &mut App, events: Vec<egui::Event>| -> f32 {
                 time += 1.0 / 60.0;
@@ -3623,7 +3623,7 @@ mod tests {
         };
         let tree = frame(&ctx, &mut app, vec![]);
         let art = ctx
-            .read_response(egui::Id::new("sidebar-art"))
+            .read_response(egui::Id::unique("sidebar-art"))
             .expect("expanded artwork")
             .rect;
         let playlists = app.library.playlists.get().expect("demo playlists");
@@ -4026,9 +4026,9 @@ mod tests {
             if setup {
                 assert_eq!(app.page(), &Page::Settings);
                 accessible_frame(&ctx, &mut app, vec![]);
-                assert!(
-                    ctx.memory(|memory| memory.has_focus(egui::Id::new("personal-web-client-id")))
-                );
+                assert!(ctx.memory(|memory| {
+                    memory.has_focus(egui::Id::unique("personal-web-client-id"))
+                }));
             }
             app.backend.shutdown();
         }
@@ -4047,7 +4047,7 @@ mod tests {
 
     fn settings_filter(ctx: &egui::Context) -> String {
         ctx.data_mut(|data| {
-            data.get_temp::<String>(egui::Id::new("settings-filter"))
+            data.get_temp::<String>(egui::Id::unique("settings-filter"))
                 .unwrap_or_default()
         })
     }
@@ -4120,7 +4120,7 @@ mod tests {
     fn cmd_f_selects_the_search_query() {
         let (ctx, mut app) = accessible_app("search-select-on-focus");
         app.open(Page::Home);
-        let id = egui::Id::new("global-search");
+        let id = egui::Id::unique("global-search");
         let press_cmd_f = || {
             vec![egui::Event::Key {
                 key: egui::Key::F,
@@ -4233,7 +4233,7 @@ mod tests {
             "clearing must not open the search page"
         );
         assert!(
-            ctx.memory(|memory| memory.has_focus(egui::Id::new("global-search"))),
+            ctx.memory(|memory| memory.has_focus(egui::Id::unique("global-search"))),
             "the field stays ready for the next query"
         );
         // Typing a new query still goes to the search page.
@@ -4378,7 +4378,7 @@ mod tests {
         );
         accessible_frame(&ctx, &mut app, vec![]);
         assert!(
-            ctx.memory(|memory| memory.has_focus(egui::Id::new("personal-web-client-id"))),
+            ctx.memory(|memory| memory.has_focus(egui::Id::unique("personal-web-client-id"))),
             "the Client ID field takes focus once its row is visible"
         );
         app.backend.shutdown();
@@ -4386,7 +4386,7 @@ mod tests {
 
     fn settings_text(ctx: &egui::Context, app: &mut App, query: &str) -> Vec<String> {
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), query.to_owned());
+            data.insert_temp(egui::Id::unique("settings-filter"), query.to_owned());
         });
         view_frame(ctx, app, vec![], crate::ui::settings::show);
         view_frame(ctx, app, vec![], crate::ui::settings::show)
@@ -4713,7 +4713,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("settings-search-apply");
         app.open(Page::Settings);
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "normalize".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "normalize".to_string())
         });
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
@@ -4747,7 +4747,7 @@ mod tests {
                     if let SliderEvent::Committed(next) = thin_slider(
                         ui,
                         &palette,
-                        egui::Id::new("test-volume"),
+                        egui::Id::unique("test-volume"),
                         "Volume (%)",
                         value,
                         200.0,
@@ -5683,7 +5683,7 @@ mod tests {
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(760.0, 620.0));
         ctx.data_mut(|data| {
             data.insert_temp(
-                egui::Id::new(crate::ui::devices::BUTTON_RECT_ID),
+                egui::Id::unique(crate::ui::devices::BUTTON_RECT_ID),
                 egui::Rect::from_min_size(egui::pos2(680.0, 580.0), egui::vec2(32.0, 32.0)),
             )
         });
@@ -5719,7 +5719,7 @@ mod tests {
             visible_speakers >= 5,
             "show several devices before scrolling, found {visible_speakers}"
         );
-        let popup = egui::AreaState::load(&ctx, egui::Id::new("devices-popup"))
+        let popup = egui::AreaState::load(&ctx, egui::Id::unique("devices-popup"))
             .unwrap()
             .rect();
         assert!(screen.contains_rect(popup), "the popup must fit: {popup:?}");
@@ -5758,11 +5758,13 @@ mod tests {
         app.devices.clear();
         draw(&mut app, vec![]);
         draw(&mut app, vec![]);
-        let popup = egui::AreaState::load(&ctx, egui::Id::new("devices-popup"))
+        let popup = egui::AreaState::load(&ctx, egui::Id::unique("devices-popup"))
             .unwrap()
             .rect();
+        // About 160: this context runs on egui's default spacing, whose
+        // item gap egui 0.38 widened by a point; a full list is up to 416.
         assert!(
-            popup.height() < 160.0,
+            popup.height() < 170.0,
             "a list with only this computer should shrink to fit: {popup:?}"
         );
         app.backend.shutdown();
@@ -7178,7 +7180,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("language-picker");
         app.open(Page::Settings);
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "Language".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "Language".to_string())
         });
         assert_eq!(app.settings.language, LanguageChoice::System);
         for _ in 0..3 {
@@ -7256,7 +7258,7 @@ mod tests {
         // never opens a browser.
         let (ctx, mut app) = accessible_app("theme-guide");
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "Appearance".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "Appearance".to_string())
         });
         for _ in 0..3 {
             view_frame(&ctx, &mut app, vec![], crate::ui::settings::show);
@@ -7282,7 +7284,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("custom-theme-picker");
         app.open(Page::Settings);
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "Appearance".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "Appearance".to_string())
         });
         let mut palette = crate::theme::Palette::light();
         palette.accent = egui::Color32::from_rgb(140, 63, 165);
@@ -7351,7 +7353,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("start-with-computer");
         app.backend.shutdown();
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "Start with".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "Start with".to_string())
         });
         for _ in 0..3 {
             view_frame(&ctx, &mut app, vec![], crate::ui::settings::show);
@@ -7404,7 +7406,7 @@ mod tests {
         app.backend.shutdown();
         app.open(Page::Settings);
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "Appearance".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "Appearance".to_string())
         });
         let theme = |filename: &str, palette| crate::theme::CustomTheme {
             filename: filename.into(),
@@ -7478,7 +7480,7 @@ mod tests {
         let (ctx, mut app) = accessible_app("themes-folder-button");
         app.backend.shutdown();
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "Theme".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "Theme".to_string())
         });
         for _ in 0..3 {
             view_frame(&ctx, &mut app, vec![], crate::ui::settings::show);
@@ -7495,7 +7497,7 @@ mod tests {
         app.actions.clear();
         app.open(Page::Settings);
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::new("settings-filter"), "Theme".to_string())
+            data.insert_temp(egui::Id::unique("settings-filter"), "Theme".to_string())
         });
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
@@ -13172,7 +13174,7 @@ mod tests {
         frame(&ctx, &mut app);
 
         // Verify the search field is shown and has keyboard focus.
-        let search_id = egui::Id::new("sidebar-search");
+        let search_id = egui::Id::unique("sidebar-search");
         let has_focus = ctx.memory(|m| m.has_focus(search_id));
         assert!(
             has_focus,
@@ -13270,7 +13272,7 @@ mod tests {
                             .map(|bounds| bounds.x0 as f32)
                     };
                     let field = ctx
-                        .read_response(egui::Id::new("global-search"))
+                        .read_response(egui::Id::unique("global-search"))
                         .expect("the search field")
                         .rect
                         .right()
@@ -13587,7 +13589,7 @@ mod tests {
                         output.textures_delta.clear();
                     }
                     let rect = |name: &str| {
-                        egui::containers::panel::PanelState::load(&ctx, egui::Id::new(name))
+                        egui::containers::panel::PanelState::load(&ctx, egui::Id::unique(name))
                             .expect("the panel was drawn")
                             .outer_rect
                     };
@@ -13597,7 +13599,7 @@ mod tests {
                     assert_eq!(side.top(), library.top(), "{panel} at {width} in {theme}");
                     assert_eq!(side.top(), 0.0, "{panel} must start at the window top");
                     assert_eq!(side.bottom(), player.top());
-                    let search = ctx.read_response(egui::Id::new("global-search")).unwrap();
+                    let search = ctx.read_response(egui::Id::unique("global-search")).unwrap();
                     assert!(side.top() < search.rect.top());
                 }
             }
@@ -13857,7 +13859,7 @@ mod tests {
             .insert(DiscographyFilter::All.groups().to_string(), list);
         let page = Page::Artist("art0".into());
         app.open(page.clone());
-        let scrolled_id = egui::Id::new(("page-scrolled", page.encode()));
+        let scrolled_id = egui::Id::unique(("page-scrolled", page.encode()));
         let singles = DiscographyFilter::Singles.label(app.locale).into_owned();
         let screen = egui::vec2(width, 900.0);
         let mut time = 0.0;

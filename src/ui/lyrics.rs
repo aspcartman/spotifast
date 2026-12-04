@@ -273,7 +273,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
             for (index, line) in lyrics.lines.iter().enumerate() {
                 let is_active = active == Some(index);
                 let lit = ui.ctx().animate_bool_with_time(
-                    egui::Id::new("lyric-line").with(index),
+                    egui::Id::unique("lyric-line").with(index),
                     is_active,
                     crate::motion::seconds(ui.ctx(), LIGHT_UP_SECONDS),
                 );
@@ -646,7 +646,7 @@ fn milkdrop_backdrop(app: &mut App, ui: &mut egui::Ui, rect: Rect) -> bool {
     };
     app.immersive_arrived();
     let dim = ctx.animate_value_with_time(
-        egui::Id::new("lyrics-backdrop-dim"),
+        egui::Id::unique("lyrics-backdrop-dim"),
         backdrop_dim(app.milkdrop_glow()),
         crate::motion::seconds(&ctx, 0.5),
     );
@@ -735,7 +735,7 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     let image = app
         .lyrics_backdrop
         .texture(ui.ctx(), app.backend.art(), art.as_deref())
-        .map(|texture| (texture.id(), texture.size_vec2()));
+        .map(|texture| (texture.id(), texture.resolution_vec2()));
     // Art that fills its picture is one layer the size of the window, already
     // as dark as it ends up. The art, a veil and a gradient were three, and
     // every frame draws them all again, whatever small thing moved.
@@ -1005,7 +1005,7 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
             for (index, line) in lyrics.lines.iter().enumerate() {
                 let is_active = active == Some(index);
                 let lit = ui.ctx().animate_bool_with_time(
-                    egui::Id::new("lyric-line").with(("fullscreen", &now.uri, index)),
+                    egui::Id::unique("lyric-line").with(("fullscreen", &now.uri, index)),
                     is_active,
                     crate::motion::seconds(ui.ctx(), 0.3),
                 );

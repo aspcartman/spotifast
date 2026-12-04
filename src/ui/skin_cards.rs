@@ -114,11 +114,11 @@ pub fn grid(
     for (index, card) in cards.iter().enumerate() {
         let rect = grid.card_rect(area.min, index);
         let selected = current == Some(index);
-        let id = ui.id().with(("skin-card", card.key));
+        let id = ui.scope_id().with(("skin-card", card.key));
         let response = ui.interact(rect, id, Sense::click());
         response.widget_info(|| {
             egui::WidgetInfo::selected(
-                egui::WidgetType::RadioButton,
+                egui::Role::RadioButton,
                 ui.is_enabled(),
                 selected,
                 card.label,

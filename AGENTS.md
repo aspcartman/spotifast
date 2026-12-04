@@ -40,7 +40,7 @@ These instructions add implementation constraints for coding agents.
   dependency source into this repository. Never point a dependency at any other
   fork or source (see Pull requests below):
   `.github/scripts/check-dependency-sources.py` fails CI on one.
-- egui is stock 0.37 from crates.io; winit still comes from crmne/winit
+- egui is stock 0.38 from crates.io; winit still comes from crmne/winit
   apps-0.30. fastframe comes from aspcartman/fastframe, pinned by rev; move
   all its crates together.
 - The UI draws with wgpu only; macOS builds carry no OpenGL. MilkDrop

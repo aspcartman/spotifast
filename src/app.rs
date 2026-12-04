@@ -13828,7 +13828,7 @@ impl App {
                 crate::ui::settings::clear_search(ctx);
                 ctx.data_mut(|data| {
                     data.insert_temp(
-                        egui::Id::new(crate::ui::settings::PERSONAL_APP_FOCUS_ID),
+                        egui::Id::unique(crate::ui::settings::PERSONAL_APP_FOCUS_ID),
                         true,
                     );
                 });
@@ -15030,7 +15030,7 @@ impl App {
             let inner = viewport.inner_rect?.size();
             (!placed).then_some(inner)
         });
-        let id = egui::Id::new("refit-undersized-window");
+        let id = egui::Id::unique("refit-undersized-window");
         let Some(inner) = refit else {
             return;
         };
@@ -16406,7 +16406,7 @@ mod tests {
                 .unwrap_or_default()
         }
         let panel = |ctx: &egui::Context, id: &str| {
-            egui::containers::panel::PanelState::load(ctx, egui::Id::new(id))
+            egui::containers::panel::PanelState::load(ctx, egui::Id::unique(id))
                 .unwrap()
                 .size()
                 .x
@@ -16775,7 +16775,7 @@ mod tests {
             draw(&mut app, vec![]);
             draw(&mut app, vec![]);
             let anchor = if skinned {
-                ctx.read_response(egui::Id::new(("playlist-row", 0_usize)))
+                ctx.read_response(egui::Id::unique(("playlist-row", 0_usize)))
                     .unwrap()
                     .rect
                     .center()
@@ -17707,7 +17707,7 @@ mod tests {
             output.textures_delta.clear();
         };
         let stored_width = |ctx: &egui::Context| {
-            egui::containers::panel::PanelState::load(ctx, egui::Id::new("queue-panel"))
+            egui::containers::panel::PanelState::load(ctx, egui::Id::unique("queue-panel"))
                 .map(|state| state.outer_rect.width())
                 .unwrap_or(0.0)
         };
@@ -25016,10 +25016,11 @@ mod tests {
             );
             output.textures_delta.clear();
         }
-        let width = egui::containers::panel::PanelState::load(&ctx, egui::Id::new("friends-panel"))
-            .unwrap()
-            .size()
-            .x;
+        let width =
+            egui::containers::panel::PanelState::load(&ctx, egui::Id::unique("friends-panel"))
+                .unwrap()
+                .size()
+                .x;
         assert!(
             width <= crate::theme::SIDE_PANEL_MIN_WIDTH + 1.0,
             "the panel grew to {width}"
@@ -35030,7 +35031,7 @@ mod tests {
                     app.library.liked.revision += 1;
                     if let Some(filter) = filter {
                         ctx.data_mut(|data| {
-                            data.insert_temp(egui::Id::new("liked-filter"), filter.to_string())
+                            data.insert_temp(egui::Id::unique("liked-filter"), filter.to_string())
                         });
                     }
                 } else {

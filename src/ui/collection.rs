@@ -123,7 +123,7 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
         if let Some(url) = enlarged {
             let label = gettext(app.locale, "Enlarge cover");
             response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label.as_ref())
+                egui::WidgetInfo::labeled(egui::Role::Button, true, label.as_ref())
             });
             theme::focus_ring(ui, &response);
             if response
@@ -511,7 +511,7 @@ pub fn actions_row(
                     ui,
                     &palette,
                     locale,
-                    egui::Id::new(("collection-filter", actions.name)),
+                    egui::Id::unique(("collection-filter", actions.name)),
                     filter,
                     &gettext(locale, "Filter"),
                     220.0,
@@ -704,7 +704,7 @@ pub fn prepare_table_view(
         sort,
         plays_shown_rows,
     } = view;
-    let cache_id = egui::Id::new("table-view-cache").with(page);
+    let cache_id = egui::Id::unique("table-view-cache").with(page);
     let cached = ui.data(|d| d.get_temp::<Arc<TableCache>>(cache_id));
     let order = plays_order(app, items, sort);
 
@@ -1027,7 +1027,7 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
         }
         // Shift neighboring rows around the current drop slot.
         let shift = ui.ctx().animate_value_with_time(
-            ui.id().with(("table-move-shift", row)),
+            ui.scope_id().with(("table-move-shift", row)),
             match move_slot {
                 Some(slot) if row < slot => -4.0,
                 Some(_) => 4.0,
@@ -1727,7 +1727,7 @@ fn hidden_rows(
     items_revision: u64,
 ) -> Arc<Vec<TableItem>> {
     type Marked = (usize, u64, u64, Arc<Vec<TableItem>>);
-    let key = egui::Id::new("hidden-rows").with(id);
+    let key = egui::Id::unique("hidden-rows").with(id);
     let source = Arc::as_ptr(items) as usize;
     let revision = app.hidden_songs_revision;
     if let Some((cached_source, cached_items_revision, cached_revision, rows)) =
@@ -2636,7 +2636,7 @@ pub fn liked(app: &mut App, ui: &mut egui::Ui) {
         .user
         .as_ref()
         .map(|user| crate::link::liked_songs_uri(&user.id));
-    let filter_id = egui::Id::new("liked-filter");
+    let filter_id = egui::Id::unique("liked-filter");
     let mut filter = ui
         .data(|data| data.get_temp::<String>(filter_id))
         .unwrap_or_default();
@@ -4205,7 +4205,7 @@ mod tests {
                         ui,
                         &self.app.palette,
                         self.app.locale,
-                        egui::Id::new("keyboard-filter"),
+                        egui::Id::unique("keyboard-filter"),
                         &mut self.filter,
                         "Filter",
                         220.0,
@@ -4486,7 +4486,7 @@ mod tests {
         // #when a text field has focus
         table
             .ctx
-            .memory_mut(|memory| memory.request_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.request_focus(egui::Id::unique("keyboard-filter")));
         table.frame(Vec::new());
         table.frame(vec![shift_q(true), shift_q(false)]);
 
@@ -4608,7 +4608,7 @@ mod tests {
         table.app.actions.clear();
         table
             .ctx
-            .memory_mut(|memory| memory.request_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.request_focus(egui::Id::unique("keyboard-filter")));
         table.frame(vec![]);
         table.frame(vec![egui::Event::Copy]);
         table.frame(vec![egui::Event::Paste("Queen".into())]);
@@ -4618,12 +4618,12 @@ mod tests {
         assert_eq!(table.filter, "Queen");
         table
             .ctx
-            .memory_mut(|memory| memory.surrender_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.surrender_focus(egui::Id::unique("keyboard-filter")));
         table.frame(vec![]);
         table.app.clear_picked_rows();
         table
             .ctx
-            .memory_mut(|memory| memory.request_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.request_focus(egui::Id::unique("keyboard-filter")));
         table.frame(vec![]);
         table.frame(select_all());
         assert_eq!(table.app.picked_rows(&page), None);
@@ -4631,7 +4631,7 @@ mod tests {
         // #when a dialog is open over the list
         table
             .ctx
-            .memory_mut(|memory| memory.surrender_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.surrender_focus(egui::Id::unique("keyboard-filter")));
         table.frame(vec![]);
         table.app.dialog = Some(Dialog::Shortcuts);
         table.frame(select_all());
@@ -4868,7 +4868,7 @@ mod tests {
         table.app.dialog = None;
         table
             .ctx
-            .memory_mut(|memory| memory.request_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.request_focus(egui::Id::unique("keyboard-filter")));
         table.frame(vec![]);
         table.key(egui::Key::Delete);
         assert!(table.app.actions.is_empty());
@@ -4900,7 +4900,7 @@ mod tests {
         table.app.dialog = None;
         table
             .ctx
-            .memory_mut(|memory| memory.request_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.request_focus(egui::Id::unique("keyboard-filter")));
         table.frame(vec![]);
         table.key(egui::Key::Backspace);
         assert!(table.app.actions.is_empty());
@@ -4974,13 +4974,13 @@ mod tests {
         assert_eq!(table.focused_label(), "Queen");
         table
             .ctx
-            .memory_mut(|memory| memory.request_focus(egui::Id::new("keyboard-filter")));
+            .memory_mut(|memory| memory.request_focus(egui::Id::unique("keyboard-filter")));
         table.frame(vec![]);
         table.key(egui::Key::ArrowDown);
         assert!(
             table
                 .ctx
-                .memory(|memory| memory.has_focus(egui::Id::new("keyboard-filter")))
+                .memory(|memory| memory.has_focus(egui::Id::unique("keyboard-filter")))
         );
         assert!(table.app.actions.is_empty());
     }

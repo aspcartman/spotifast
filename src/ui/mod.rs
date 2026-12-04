@@ -156,7 +156,7 @@ fn keep_room_for_panels(app: &App, ctx: &Context) {
         panels && (app.show_queue_panel || app.show_lyrics_panel || app.show_friends_panel),
     )
     .round();
-    let id = Id::new("main-min-width");
+    let id = Id::unique("main-min-width");
     let sent = ctx.data(|data| data.get_temp::<f32>(id));
     // The window starts at MAIN_MIN_SIZE, so there is nothing to send until
     // the panels need more.
@@ -198,7 +198,7 @@ pub(crate) fn yielding_panel(
     // its handle, hand it back the chosen width, either way: a resize made
     // elsewhere (the fullscreen queue column shares the queue width) shows
     // here too, and the panel never writes a stale width back over it.
-    let id = Id::new(id);
+    let id = Id::unique(id);
     if !ctx.is_being_dragged(id.with("__resize"))
         && let Some(mut state) = egui::containers::panel::PanelState::load(ctx, id)
         && (state.outer_rect.width() - width).abs() > 0.5
@@ -214,7 +214,7 @@ pub(crate) fn yielding_panel(
 
 /// Whether the person is dragging this panel's resize handle right now.
 pub(crate) fn panel_dragged(ctx: &Context, id: &str) -> bool {
-    ctx.is_being_dragged(Id::new(id).with("__resize"))
+    ctx.is_being_dragged(Id::unique(id).with("__resize"))
 }
 
 /// Whether a panel's new width is one the person chose: it moved while not
@@ -236,8 +236,8 @@ fn loading_preview<T>(
 where
     T: Send + Sync + 'static,
 {
-    let memory_id = Id::new("collection-loading-preview");
-    let key = Id::new(key);
+    let memory_id = Id::unique("collection-loading-preview");
+    let key = Id::unique(key);
     if details.get().is_some() {
         ctx.data(|data| data.get_temp::<(Id, Arc<T>)>(memory_id))
             .filter(|(stored_key, _)| *stored_key == key)
@@ -318,7 +318,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             // The wash belongs to the page's hero, so it scrolls away with
             // it. The page's offset is known once it has been laid out, so
             // the previous frame's serves.
-            let scrolled_id = Id::new(("page-scrolled", page.encode()));
+            let scrolled_id = Id::unique(("page-scrolled", page.encode()));
             let scrolled = ui
                 .ctx()
                 .data(|data| data.get_temp::<f32>(scrolled_id))
@@ -707,7 +707,7 @@ fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
         return;
     }
     let palette = app.palette;
-    egui::Area::new(egui::Id::new("toasts"))
+    egui::Area::new(egui::Id::unique("toasts"))
         .anchor(Align2::RIGHT_BOTTOM, vec2(-20.0, -bottom_offset))
         .order(egui::Order::Tooltip)
         .interactable(false)

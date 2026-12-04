@@ -132,7 +132,7 @@ impl Fixture {
                     self.areas.push((output.id, output.inner_rect));
                 }
                 if self.popup {
-                    egui::Area::new(Id::new("popup"))
+                    egui::Area::new(Id::unique("popup"))
                         .order(egui::Order::Foreground)
                         .fixed_pos(egui::pos2(20.0, 60.0))
                         .show(&ctx, |ui| {

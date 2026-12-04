@@ -28,7 +28,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             spread: 0,
             color: palette.shadow,
         });
-    let response = egui::Modal::new(egui::Id::new("dialog"))
+    let response = egui::Modal::new(egui::Id::unique("dialog"))
         .frame(frame)
         .backdrop_color(egui::Color32::from_black_alpha(if palette.dark {
             150
@@ -328,7 +328,7 @@ fn text_field(
                 ui,
                 locale,
                 egui::TextEdit::singleline(text)
-                    .id(egui::Id::new(id))
+                    .id(egui::Id::unique(id))
                     .hint_text(egui::RichText::new(hint).color(palette.dim))
                     .font(theme::regular(14.0))
                     .frame(egui::Frame::NONE)
@@ -549,7 +549,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                         ui,
                         locale,
                         egui::TextEdit::multiline(description)
-                            .id(egui::Id::new("edit-description"))
+                            .id(egui::Id::unique("edit-description"))
                             .hint_text(
                                 egui::RichText::new(gettext(locale, "Optional description"))
                                     .color(palette.dim),
@@ -665,7 +665,7 @@ mod tests {
 fn cover_art(app: &mut App, ctx: &egui::Context, url: &str, shown: Option<&str>, title: &str) {
     let palette = app.palette;
     let side = cover_art_side(ctx.content_rect().size());
-    let response = egui::Modal::new(egui::Id::new("cover-art"))
+    let response = egui::Modal::new(egui::Id::unique("cover-art"))
         .frame(Frame::new().shadow(egui::epaint::Shadow {
             offset: [0, 10],
             blur: 40,
@@ -680,7 +680,7 @@ fn cover_art(app: &mut App, ctx: &egui::Context, url: &str, shown: Option<&str>,
         .show(ctx, |ui| {
             let (rect, cover) =
                 ui.allocate_exact_size(egui::Vec2::splat(side), egui::Sense::click());
-            cover.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Image, true, title));
+            cover.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, title));
             super::widgets::paint_cover_with_thumbnail(
                 ui,
                 &palette,

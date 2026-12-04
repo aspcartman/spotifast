@@ -13,7 +13,7 @@ use std::ops::Range;
 use std::sync::LazyLock;
 
 use egui::{Color32, ColorImage, TextureHandle, TextureOptions};
-use harfrust::{Direction, ShapeOptions, ShaperData, UnicodeBuffer};
+use harfrust::{Buffer, Direction, ShapeOptions, ShaperFont};
 use skrifa::MetadataProvider as _;
 use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, HintingInstance, OutlinePen, Target};
@@ -55,9 +55,9 @@ static FACES: LazyLock<Vec<(&'static [u8], u32)>> = LazyLock::new(|| {
 struct Face {
     font: skrifa::FontRef<'static>,
     hinting: Option<HintingInstance>,
-    /// The shaper's parsed GSUB and GPOS tables, so a run is shaped by the
-    /// same face that draws it.
-    shaper: ShaperData,
+    /// The same face as the shaper reads it, so a run is shaped by the face
+    /// that draws it.
+    shaper: harfrust::Font,
     /// Font units to skin pixels at `SIZE_PX`.
     scale: f32,
 }
@@ -66,8 +66,8 @@ impl Face {
     /// The glyphs of a run in the order they are drawn, left to right: a
     /// right-to-left run comes back already in that order, with its letters
     /// joined and its ligatures formed.
-    fn shape(&self, text: &str, rtl: bool) -> harfrust::GlyphBuffer {
-        let mut buffer = UnicodeBuffer::new();
+    fn shape(&self, text: &str, rtl: bool) -> Buffer {
+        let mut buffer = Buffer::new();
         buffer.push_str(text);
         buffer.guess_segment_properties();
         buffer.set_direction(if rtl {
@@ -75,10 +75,17 @@ impl Face {
         } else {
             Direction::LeftToRight
         });
-        self.shaper
-            .shaper(&self.font)
-            .build()
-            .shape(buffer, ShapeOptions::new())
+        // An unshapable run draws nothing rather than the wrong glyphs.
+        if harfrust::shape(
+            &ShaperFont::new(&self.shaper),
+            &mut buffer,
+            ShapeOptions::new(),
+        )
+        .is_err()
+        {
+            buffer.clear();
+        }
+        buffer
     }
 }
 
@@ -114,6 +121,9 @@ impl PixelText {
                 let Ok(font) = skrifa::FontRef::from_index(bytes, *index) else {
                     continue;
                 };
+                let Some(shaper) = harfrust::Font::new(*bytes, *index) else {
+                    continue;
+                };
                 let hinting = HintingInstance::new(
                     &font.outline_glyphs(),
                     size,
@@ -124,7 +134,6 @@ impl PixelText {
                 let units = font
                     .metrics(Size::unscaled(), LocationRef::default())
                     .units_per_em;
-                let shaper = ShaperData::new(&font);
                 let scale = SIZE_PX as f32 / f32::from(units.max(1));
                 self.faces.push(Face {
                     font,
@@ -219,7 +228,7 @@ impl PixelText {
         }
         if !self.lines.contains_key(text) {
             let image = self.rasterise(text);
-            let [width, height] = image.size;
+            let [width, height] = image.resolution();
             let inked: Vec<u32> = (0..height)
                 .filter(|y| (0..width).any(|x| image[(x, *y)].a() > 0))
                 .map(|y| y as u32)
@@ -328,7 +337,7 @@ fn segments(faces: &[Face], text: &str, rtl: bool) -> Vec<(usize, String)> {
 }
 
 /// How far the glyphs of a shaped run carry the pen, in skin pixels.
-fn advance(glyphs: &harfrust::GlyphBuffer, scale: f32) -> f32 {
+fn advance(glyphs: &Buffer, scale: f32) -> f32 {
     glyphs
         .glyph_positions()
         .iter()
@@ -435,25 +444,28 @@ mod tests {
     fn a_line_is_ink_on_nothing_at_the_skin_size() {
         let mut text = PixelText::default();
         let image = text.rasterise("Bonobo - Rosewood");
-        assert!(image.size[1] >= SIZE_PX as usize && image.size[1] <= 2 * SIZE_PX as usize);
+        assert!(
+            image.resolution()[1] >= SIZE_PX as usize
+                && image.resolution()[1] <= 2 * SIZE_PX as usize
+        );
         let ink = image
-            .pixels
+            .pixels()
             .iter()
             .filter(|pixel| **pixel == Color32::WHITE)
             .count();
         assert!(ink > 40, "only {ink} pixels of ink");
         assert!(
             image
-                .pixels
+                .pixels()
                 .iter()
                 .all(|pixel| *pixel == Color32::WHITE || *pixel == Color32::TRANSPARENT),
             "a pixel is neither ink nor nothing"
         );
         let blank = text.rasterise("");
-        assert_eq!(blank.size[0], 1);
+        assert_eq!(blank.resolution()[0], 1);
         assert!(
             blank
-                .pixels
+                .pixels()
                 .iter()
                 .all(|pixel| *pixel == Color32::TRANSPARENT)
         );
@@ -463,8 +475,8 @@ mod tests {
     fn a_script_the_face_lacks_comes_from_a_borrowed_face() {
         let mut text = PixelText::default();
         let character = '\u{591c}';
-        let question = text.rasterise("?").size[0];
-        let kanji = text.rasterise(&character.to_string()).size[0];
+        let question = text.rasterise("?").resolution()[0];
+        let kanji = text.rasterise(&character.to_string()).resolution()[0];
         // Whether any face on this machine has the character at all: a
         // CI runner has fallback faces but no CJK one, and then the kanji
         // is drawn as the question mark on purpose.
@@ -567,7 +579,7 @@ mod tests {
         let short = text.width("Otomo");
         let long = text.width("Khruangbin - Otomo");
         assert!(long > short && short > 0.0);
-        let drawn = text.rasterise("Khruangbin - Otomo").size[0] as f32;
+        let drawn = text.rasterise("Khruangbin - Otomo").resolution()[0] as f32;
         assert!(
             (drawn - long).abs() <= long * 0.15,
             "drawn {drawn}, measured {long}"
@@ -596,8 +608,8 @@ mod tests {
     fn emojis_are_drawn_from_bundled_emoji_face() {
         let mut text = PixelText::default();
         let image = text.rasterise("🔥 🎵 ❤️ 🚀");
-        assert!(image.size[0] > 0 && image.size[1] > 0);
+        assert!(image.resolution()[0] > 0 && image.resolution()[1] > 0);
         // Ensure not all pixels are transparent (i.e. ink is drawn)
-        assert!(image.pixels.contains(&Color32::WHITE));
+        assert!(image.pixels().contains(&Color32::WHITE));
     }
 }

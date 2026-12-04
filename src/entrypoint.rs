@@ -1570,9 +1570,9 @@ impl Shell {
             return;
         };
 
-        let [width, height] = [image.size[0] as u32, image.size[1] as u32];
+        let [width, height] = [image.resolution()[0] as u32, image.resolution()[1] as u32];
         let pixels: Vec<u8> = image
-            .pixels
+            .pixels()
             .iter()
             .flat_map(|pixel| pixel.to_srgba_unmultiplied())
             .collect();

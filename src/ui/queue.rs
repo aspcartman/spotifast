@@ -174,7 +174,7 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     );
     let grip = ui.interact(
         strip,
-        egui::Id::new("queue-column-resize"),
+        egui::Id::unique("queue-column-resize"),
         egui::Sense::drag(),
     );
     if grip.hovered() || grip.dragged() {
@@ -190,7 +190,7 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     // The handle stays invisible until hovered, then fades a slim edge in:
     // the theme text color, so it reads white on dark and black on bright.
     let show = ui.ctx().animate_value_with_time(
-        egui::Id::new("queue-column-edge"),
+        egui::Id::unique("queue-column-edge"),
         if grip.hovered() || grip.dragged() {
             1.0
         } else {
@@ -519,7 +519,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
         widgets::virtual_rows(ui, queued_len, row_height + gap, |ui, index| {
             let width = ui.available_width();
             let shift = ui.ctx().animate_value_with_time(
-                ui.id().with(("queue-move-shift", index)),
+                ui.scope_id().with(("queue-move-shift", index)),
                 match move_slot {
                     Some(slot) if index < slot => -4.0,
                     Some(_) => 4.0,

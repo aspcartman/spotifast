@@ -86,7 +86,7 @@ fn cover_play_button(
     let playing = current_context && app.believed_playing();
     let play = ui.interact(
         cover_rect,
-        ui.id().with(("library-cover-play", index)),
+        ui.scope_id().with(("library-cover-play", index)),
         Sense::click(),
     );
     let play_hover = play.hovered();
@@ -167,7 +167,7 @@ fn grid_play_button(
     };
     let rect = grid_play_rect(cover_rect);
     let size = rect.width();
-    let button = ui.interact(rect, ui.id().with("library-grid-play"), Sense::click());
+    let button = ui.interact(rect, ui.scope_id().with("library-grid-play"), Sense::click());
     let playing = playing_here && app.believed_playing();
     let label = if playing {
         // Translators: The play button on a Library card. {name} is the playlist, album, artist, or podcast.
@@ -178,7 +178,7 @@ fn grid_play_button(
     }
     .replace("{name}", &entry.name);
     button.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label.clone())
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label.clone())
     });
     if parent.hovered() || playing_here || button.has_focus() {
         let fill = if button.hovered() {
@@ -675,7 +675,7 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         rect,
         8.0,
     );
-    let art = ui.interact(rect, egui::Id::new("sidebar-art"), Sense::click());
+    let art = ui.interact(rect, egui::Id::unique("sidebar-art"), Sense::click());
     let chevron_rect = Rect::from_center_size(
         pos2(rect.right() - 16.0, rect.top() + 16.0),
         Vec2::splat(20.0),
@@ -684,7 +684,7 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     if art.hovered() || over_chevron {
         let chevron = ui.interact(
             chevron_rect,
-            egui::Id::new("sidebar-art-collapse"),
+            egui::Id::unique("sidebar-art-collapse"),
             Sense::click(),
         );
         ui.painter().circle_filled(
@@ -1023,7 +1023,7 @@ fn nav_row(
         );
     }
     response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)
+        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), active, label)
     });
     theme::focus_ring(ui, &response);
     response
@@ -1066,11 +1066,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     );
     ui.add_space(10.0);
 
-    let filter_id = egui::Id::new("sidebar-filter");
+    let filter_id = egui::Id::unique("sidebar-filter");
     let mut filter = ui
         .data(|data| data.get_temp::<Filter>(filter_id))
         .unwrap_or_default();
-    let show_search_id = egui::Id::new("sidebar-show-search");
+    let show_search_id = egui::Id::unique("sidebar-show-search");
     let mut show_search = ui
         .data(|data| data.get_temp::<bool>(show_search_id))
         .unwrap_or(false);
@@ -1188,7 +1188,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             let response = theme::soft_button(ui, &palette, None, &label, by_you);
             response.widget_info(|| {
                 egui::WidgetInfo::selected(
-                    egui::WidgetType::Button,
+                    egui::Role::Button,
                     ui.is_enabled(),
                     by_you,
                     &*label,
@@ -1209,7 +1209,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             ui,
             &palette,
             app.locale,
-            egui::Id::new("sidebar-search"),
+            egui::Id::unique("sidebar-search"),
             &mut app.library.filter,
             &gettext(locale, "Search in Your Library"),
             ui.available_width() - 4.0,
@@ -1476,7 +1476,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 let playing = context_playing && current;
                 let pinned = pins.iter().any(|key| key == entry.ordering_key());
                 let (_, rect) = ui.allocate_space(vec2(ui.available_width(), row_height));
-                let id = ui.id().with((
+                let id = ui.scope_id().with((
                     "library-row",
                     &entry.uri,
                     entry.liked,
@@ -1485,7 +1485,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 let response = ui.interact(rect, id, Sense::click_and_drag());
                 response.widget_info(|| {
                     egui::WidgetInfo::selected(
-                        egui::WidgetType::Button,
+                        egui::Role::Button,
                         ui.is_enabled(),
                         active,
                         if let Some((_, collapsed, _)) = &entry.folder {
@@ -1497,7 +1497,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 });
                 // Animate rows around the current track or entry drop target.
                 let shift = ui.ctx().animate_value_with_time(
-                    ui.id().with(("drop-shift", index)),
+                    ui.scope_id().with(("drop-shift", index)),
                     if let Some(slot) = reorder_slot {
                         if index < slot { -4.0 } else { 4.0 }
                     } else {
@@ -1838,7 +1838,7 @@ fn library_grid(
                     entry.liked,
                     entry.folder.as_ref().map(|(id, _, _)| id.as_str()),
                 );
-                ui.scope_builder(egui::UiBuilder::new().id(grid_id.with(entry_id)), |ui| {
+                ui.scope_builder(egui::UiBuilder::new().scope_id(grid_id.with(entry_id)), |ui| {
                     let active = entry.folder.is_none() && entry.page == current_page;
                     let playing_here = entry_is_playing_context(entry, playing_context.as_deref());
                     let playing = context_playing && playing_here;
@@ -1850,7 +1850,7 @@ fn library_grid(
                     );
                     response.widget_info(|| {
                         egui::WidgetInfo::selected(
-                            egui::WidgetType::Button,
+                            egui::Role::Button,
                             ui.is_enabled(),
                             active,
                             if let Some((_, collapsed, _)) = &entry.folder {
@@ -2209,7 +2209,7 @@ fn drop_row(app: &mut App, entries: &[Entry], pinned_rows: usize, slot: usize, k
 
 /// The purple-to-blue Liked Songs tile.
 pub fn liked_cover(ui: &egui::Ui, rect: Rect, radius: f32) {
-    let texture_id = egui::Id::new("liked-cover-gradient");
+    let texture_id = egui::Id::unique("liked-cover-gradient");
     let texture = ui
         .data(|data| data.get_temp::<egui::TextureHandle>(texture_id))
         .unwrap_or_else(|| {

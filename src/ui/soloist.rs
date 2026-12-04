@@ -160,7 +160,7 @@ pub fn onboarding(app: &mut App, ui: &mut egui::Ui) {
 }
 
 fn card(app: &mut App, ui: &mut egui::Ui) {
-    let key_again_id = egui::Id::new(KEY_AGAIN);
+    let key_again_id = egui::Id::unique(KEY_AGAIN);
     let key_again = ui.data(|data| data.get_temp::<bool>(key_again_id)) == Some(true);
     let stage = Stage::of(app, key_again);
     if let Some(step) = stage.step() {
@@ -411,7 +411,7 @@ fn key(app: &mut App, ui: &mut egui::Ui, failure: Option<Failure>) {
                         ui,
                         locale,
                         egui::TextEdit::singleline(&mut typed)
-                            .id(egui::Id::new("soloist-key"))
+                            .id(egui::Id::unique("soloist-key"))
                             .password(true)
                             .hint_text(
                                 egui::RichText::new(gettext(locale, "Soloist key"))
@@ -449,7 +449,7 @@ fn key(app: &mut App, ui: &mut egui::Ui, failure: Option<Failure>) {
         })
         .inner;
     if (clicked || submit) && valid {
-        ui.data_mut(|data| data.remove_temp::<bool>(egui::Id::new(KEY_AGAIN)));
+        ui.data_mut(|data| data.remove_temp::<bool>(egui::Id::unique(KEY_AGAIN)));
         app.actions.push(Action::SetSoloist(true));
     }
     ui.add_space(12.0);
@@ -520,7 +520,7 @@ pub(super) fn progress_bar(
     let size = egui::vec2(ui.available_width(), 8.0);
     let (rect, response) = ui.allocate_exact_size(size, egui::Sense::hover());
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::ProgressIndicator, ui.is_enabled(), label)
+        egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, ui.is_enabled(), label)
     });
     ui.painter().rect_filled(rect, 4.0, palette.surface_active);
     let fill = match fraction {
@@ -580,7 +580,7 @@ fn pairing(app: &mut App, ui: &mut egui::Ui, name: &str) {
     ui.add_space(14.0);
     activity(ui, &palette, &gettext(locale, "Waiting for Spotify…"));
     ui.add_space(12.0);
-    let help_id = egui::Id::new(HELP_OPEN);
+    let help_id = egui::Id::unique(HELP_OPEN);
     let open = ui
         .data(|data| data.get_temp::<bool>(help_id))
         .unwrap_or(app.soloist_status_at.elapsed() >= HELP_AFTER);
@@ -728,7 +728,7 @@ fn failed(app: &mut App, ui: &mut egui::Ui, failure: &Failure) {
     )
     .clicked()
     {
-        ui.data_mut(|data| data.insert_temp(egui::Id::new(KEY_AGAIN), true));
+        ui.data_mut(|data| data.insert_temp(egui::Id::unique(KEY_AGAIN), true));
     }
 }
 
@@ -1028,7 +1028,7 @@ fn quality_picker(app: &mut App, ui: &mut egui::Ui) {
     let name = gettext(locale, "Audio quality");
     response.response.widget_info(|| {
         let mut info =
-            egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, ui.is_enabled(), name.as_ref());
+            egui::WidgetInfo::labeled(egui::Role::ComboBox, ui.is_enabled(), name.as_ref());
         info.current_text_value = Some(selected.to_string());
         info
     });

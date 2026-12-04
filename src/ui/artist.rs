@@ -384,7 +384,7 @@ fn upcoming_release(
     );
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
-            egui::WidgetType::Button,
+            egui::Role::Button,
             ui.is_enabled(),
             format!("{heading}: {}", release.name),
         )

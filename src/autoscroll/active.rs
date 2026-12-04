@@ -157,7 +157,7 @@ impl Autoscroll {
         }
         ctx.data_mut(|data| {
             data.insert_temp(
-                Id::new(FRAME_ID),
+                Id::unique(FRAME_ID),
                 Observations {
                     enabled,
                     root,
@@ -170,7 +170,8 @@ impl Autoscroll {
     /// Returns whether the gesture owns this frame's scrolling, including its
     /// cancellation frame, so a previous trackpad glide cannot resume behind it.
     pub fn finish(&mut self, ctx: &Context, enabled: bool) -> Outcome {
-        let Some(frame) = ctx.data_mut(|data| data.remove_temp::<Observations>(Id::new(FRAME_ID)))
+        let Some(frame) =
+            ctx.data_mut(|data| data.remove_temp::<Observations>(Id::unique(FRAME_ID)))
         else {
             self.active = None;
             return Outcome::default();
@@ -357,7 +358,7 @@ fn cursor(velocity: Vec2, max: Vec2) -> egui::CursorIcon {
 pub fn row(ui: &Ui, response: &Response) {
     if ui.input(|input| input.pointer.button_pressed(egui::PointerButton::Middle)) {
         ui.ctx().data_mut(|data| {
-            data.get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+            data.get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
                 .rows
                 .push(response.id)
         });
@@ -373,7 +374,7 @@ pub fn show<R>(
     contents: impl FnOnce(&mut Ui) -> R,
 ) -> egui::scroll_area::ScrollAreaOutput<R> {
     let enabled = ui.ctx().data_mut(|data| {
-        data.get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+        data.get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
             .enabled
     });
     let layer = ui.layer_id();
@@ -391,7 +392,7 @@ pub fn show<R>(
             state: output.state,
         };
         ui.ctx().data_mut(|data| {
-            data.get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+            data.get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
                 .areas
                 .push(observation);
         });
@@ -404,7 +405,7 @@ pub fn show<R>(
 pub fn lyrics(ui: &Ui, id: Id) {
     ui.ctx().data_mut(|data| {
         if let Some(area) = data
-            .get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+            .get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
             .areas
             .iter_mut()
             .find(|area| area.id == id)
@@ -418,7 +419,7 @@ pub fn lyrics(ui: &Ui, id: Id) {
 /// It still participates in the same ownership and cancellation rules.
 pub fn playlist(ui: &mut Ui, rect: Rect, offset: usize, maximum: usize, row_points: f32) {
     let enabled = ui.ctx().data_mut(|data| {
-        data.get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+        data.get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
             .enabled
     });
     if !enabled || row_points <= 0.0 {
@@ -437,7 +438,7 @@ pub fn playlist(ui: &mut Ui, rect: Rect, offset: usize, maximum: usize, row_poin
         state,
     };
     ui.ctx().data_mut(|data| {
-        data.get_temp_mut_or_default::<Observations>(Id::new(FRAME_ID))
+        data.get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
             .areas
             .push(area)
     });

@@ -205,7 +205,7 @@ pub fn playing_cover(
     rect: Rect,
     radius: f32,
 ) {
-    let id = egui::Id::new(("playing-cover", key));
+    let id = egui::Id::unique(("playing-cover", key));
     let now = ui.input(|input| input.time);
     let shown = ui.ctx().data(|data| data.get_temp::<ShownCover>(id));
     let previous = stand_in(shown.as_ref(), url, now);
@@ -402,7 +402,7 @@ pub fn virtual_wrapped_cards(
             let start = row * cards_per_row;
             let end = (start + cards_per_row).min(count);
             for index in start..end {
-                ui.scope_builder(UiBuilder::new().id(grid_id.with(index)), |ui| {
+                ui.scope_builder(UiBuilder::new().scope_id(grid_id.with(index)), |ui| {
                     card(ui, index);
                 });
             }
@@ -500,7 +500,7 @@ fn menu_item_response(
     }
     response.widget_info(|| {
         let mut info =
-            egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled && ui.is_enabled(), label);
+            egui::WidgetInfo::labeled(egui::Role::Button, enabled && ui.is_enabled(), label);
         if highlighted {
             info.selected = Some(true);
         }
@@ -627,7 +627,7 @@ fn submenu<R>(
             .galley(crate::bidi::galley_pos(text_rect, &galley), galley, color);
     }
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label)
     });
     theme::focus_ring(ui, &response);
     let mut config = egui::menu::MenuConfig::find(ui);
@@ -1155,7 +1155,7 @@ fn picker_row(
         }
         None => {
             let mut info =
-                egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label);
+                egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label);
             if highlighted {
                 info.selected = Some(true);
             }
@@ -1763,7 +1763,7 @@ pub(crate) fn track_row_response(
             .map(|number| number.saturating_sub(1))
             .unwrap_or(row.index),
     ));
-    ui.scope_builder(UiBuilder::new().id(id), |ui| {
+    ui.scope_builder(UiBuilder::new().scope_id(id), |ui| {
         track_row_contents(ui, app, row)
     })
     .inner
@@ -1788,7 +1788,7 @@ fn track_row_contents(
     let unavailable = !app.row_playable(row.item);
     response.widget_info(|| {
         egui::WidgetInfo::selected(
-            egui::WidgetType::Button,
+            egui::Role::Button,
             ui.is_enabled() && !unavailable,
             row.picked,
             gettext(
@@ -2348,7 +2348,7 @@ fn track_row_contents(
     // The row's menu stays alive while it is open: when the button existed
     // only on a hovered row, the pointer's trip to the menu could leave
     // the row and close it before anything was clicked.
-    let menu_id = ui.id().with(("row-menu", row.index));
+    let menu_id = ui.scope_id().with(("row-menu", row.index));
     if cols.more > 0.0 {
         let more_rect = Rect::from_min_size(pos2(x, rect.top()), vec2(cols.more, row_height));
         let mut child = ui.new_child(
@@ -2548,7 +2548,7 @@ pub fn drag_ghost(ctx: &egui::Context, palette: &Palette, locale: Locale) {
     let Some(pos) = ctx.pointer_latest_pos() else {
         return;
     };
-    egui::Area::new(egui::Id::new("drag-ghost"))
+    egui::Area::new(egui::Id::unique("drag-ghost"))
         .order(egui::Order::Tooltip)
         .interactable(false)
         .fixed_pos(pos + vec2(16.0, 6.0))
@@ -2631,10 +2631,14 @@ pub fn table_header(
         let top_left = pos2(x, rect.center().y - size.y / 2.0);
         let head =
             Rect::from_min_size(top_left, size + vec2(arrow_room, 0.0)).expand2(vec2(4.0, 8.0));
-        let response = ui.interact(head, ui.id().with(("table-header", text)), Sense::click());
+        let response = ui.interact(
+            head,
+            ui.scope_id().with(("table-header", text)),
+            Sense::click(),
+        );
         response.widget_info(|| {
             egui::WidgetInfo::labeled(
-                egui::WidgetType::Button,
+                egui::Role::Button,
                 ui.is_enabled(),
                 gettext(
                     locale,
@@ -2684,10 +2688,14 @@ pub fn table_header(
         // the # says so: lit, arrow pointing down the list.
         let natural = sort.is_none();
         let active = sort.filter(|sort| sort.column == SortColumn::Index);
-        let response = ui.interact(number, ui.id().with("table-header-number"), Sense::click());
+        let response = ui.interact(
+            number,
+            ui.scope_id().with("table-header-number"),
+            Sense::click(),
+        );
         response.widget_info(|| {
             egui::WidgetInfo::labeled(
-                egui::WidgetType::Button,
+                egui::Role::Button,
                 ui.is_enabled(),
                 gettext(locale, "Sort by playlist order"),
             )
@@ -2816,12 +2824,12 @@ pub fn table_header(
     let duration_active = sort.is_some_and(|sort| sort.column == SortColumn::Duration);
     let response = ui.interact(
         clock.expand(8.0),
-        ui.id().with("table-header-duration"),
+        ui.scope_id().with("table-header-duration"),
         Sense::click(),
     );
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
-            egui::WidgetType::Button,
+            egui::Role::Button,
             ui.is_enabled(),
             gettext(locale, "Sort by duration"),
         )
@@ -2981,7 +2989,7 @@ pub fn card(
     let (rect, response) = ui.allocate_exact_size(vec2(CARD_WIDTH, height), Sense::click());
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
-            egui::WidgetType::Button,
+            egui::Role::Button,
             ui.is_enabled(),
             format!("{title}, {subtitle}"),
         )
@@ -3157,7 +3165,7 @@ pub fn skeleton_rows(ui: &mut Ui, palette: &Palette, locale: Locale, count: usiz
         Sense::hover(),
     );
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Label, true, gettext(locale, "Loading…"))
+        egui::WidgetInfo::labeled(egui::Role::Label, true, gettext(locale, "Loading…"))
     });
     if !ui.is_rect_visible(rect) {
         return;
@@ -3229,7 +3237,7 @@ fn skeleton_cards_sized(
         if index == 0 {
             response.widget_info(|| {
                 egui::WidgetInfo::labeled(
-                    egui::WidgetType::Label,
+                    egui::Role::Label,
                     true,
                     gettext(locale, "Loading…"),
                 )
@@ -3701,7 +3709,7 @@ pub fn search_field(
             .text_color(palette.text)
             .frame(egui::Frame::NONE)
             .desired_width(field_rect.width())
-            .vertical_align(Align::Center)
+            .align(egui::Align2::LEFT_CENTER)
             .layouter(&mut layouter),
     );
     ui.ctx()
@@ -3758,7 +3766,7 @@ pub fn switch(ui: &mut Ui, palette: &Palette, label: &str, on: &mut bool) -> egu
             .circle_filled(pos2(knob_x, rect.center().y), 8.0, Color32::WHITE);
     }
     response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::WidgetType::CheckBox, ui.is_enabled(), *on, label)
+        egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), *on, label)
     });
     theme::focus_ring(ui, &response);
     response
@@ -4357,7 +4365,7 @@ mod tests {
                             ui,
                             &Palette::dark(),
                             Locale::English,
-                            egui::Id::new("edit"),
+                            egui::Id::unique("edit"),
                             &mut self.text,
                             "Search",
                             300.0,
@@ -4520,7 +4528,7 @@ mod tests {
                     ui,
                     &Palette::dark(),
                     Locale::English,
-                    egui::Id::new("clear-midline"),
+                    egui::Id::unique("clear-midline"),
                     &mut text,
                     "Search",
                     300.0,
@@ -4600,7 +4608,7 @@ mod tests {
     fn thin_slider_responds_on_press_and_commits_without_movement() {
         for enabled in [true, false] {
             let ctx = egui::Context::default();
-            let id = egui::Id::new("press-slider");
+            let id = egui::Id::unique("press-slider");
             let size = vec2(300.0, 100.0);
             let clip = Rect::from_min_size(pos2(0.0, 0.0), size);
             let frame = |events| {

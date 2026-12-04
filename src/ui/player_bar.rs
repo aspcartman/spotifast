@@ -40,7 +40,7 @@ const SPECTRUM_GAP: f32 = 2.0;
 
 /// Forget this bar's animation session while the sign-in screen is shown.
 pub(crate) fn end_tint_session(ctx: &egui::Context) {
-    ctx.data_mut(|data| data.remove::<u64>(egui::Id::new(TINT_SESSION_ID)));
+    ctx.data_mut(|data| data.remove::<u64>(egui::Id::unique(TINT_SESSION_ID)));
 }
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
@@ -69,7 +69,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             if app.settings.player_bar_vis_click && app.visualizers_available() {
                 let empty = ui.interact(
                     behind,
-                    ui.id().with("player-bar-visualizer"),
+                    ui.scope_id().with("player-bar-visualizer"),
                     Sense::click(),
                 );
                 // An open tooltip stays while the pointer is inside its widget's
@@ -412,11 +412,11 @@ fn eased_fill(ctx: &egui::Context, panel: Color32, tint: Option<Color32>) -> Col
     // A new pass after sign-out gets new ids without clearing other animations.
     let pass = ctx.cumulative_pass_nr();
     let session = ctx.data_mut(|data| {
-        *data.get_temp_mut_or_insert_with(egui::Id::new(TINT_SESSION_ID), || pass)
+        *data.get_temp_mut_or_insert_with(egui::Id::unique(TINT_SESSION_ID), || pass)
     });
     let channel = |axis: &'static str, value: u8| {
         ctx.animate_value_with_time(
-            egui::Id::new(("player-bar-tint", session, axis)),
+            egui::Id::unique(("player-bar-tint", session, axis)),
             f32::from(value),
             crate::motion::seconds(ctx, TINT_FADE_SECONDS),
         )
@@ -479,7 +479,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
         Sense::click()
     };
     let cover_response = ui
-        .interact(cover_rect, egui::Id::new("now-playing-cover"), drag_sense)
+        .interact(cover_rect, egui::Id::unique("now-playing-cover"), drag_sense)
         .on_hover_cursor(if song.is_some() {
             egui::CursorIcon::Grab
         } else {
@@ -504,7 +504,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
     if offer_expand && (cover_response.hovered() || over_expand) {
         let expand = ui.interact(
             expand_rect,
-            egui::Id::new("now-playing-art-expand"),
+            egui::Id::unique("now-playing-art-expand"),
             Sense::click(),
         );
         ui.painter()
@@ -638,7 +638,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
         let response = theme::icon_button(&mut heart_ui, icon, 17.0, color, hover, &tooltip);
-        let popup_id = egui::Id::new(LIKED_POPUP_ID);
+        let popup_id = egui::Id::unique(LIKED_POPUP_ID);
         let query_id = popup_id.with("query");
         let checks_id = popup_id.with("checks");
         // What the menu holds while open, dropped once it closes.
@@ -779,7 +779,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     );
     shuffle_button.widget_info(|| {
         egui::WidgetInfo::selected(
-            egui::WidgetType::CheckBox,
+            egui::Role::CheckBox,
             cell.is_enabled(),
             shuffle,
             gettext(app.locale, "Shuffle"),
@@ -928,7 +928,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     match thin_slider(
         &mut slider_ui,
         &palette,
-        egui::Id::new("seek-slider"),
+        egui::Id::unique("seek-slider"),
         &gettext(app.locale, "Playback position (%)"),
         fraction,
         slider_width,
@@ -995,7 +995,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         match thin_slider(
             ui,
             &palette,
-            egui::Id::new("volume-slider"),
+            egui::Id::unique("volume-slider"),
             &gettext(app.locale, "Volume (%)"),
             shown as f32 / 100.0,
             92.0,
@@ -1039,7 +1039,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     if !adjustable {
         ui.interact(
             controls.response.rect,
-            egui::Id::new("volume-fixed"),
+            egui::Id::unique("volume-fixed"),
             egui::Sense::hover(),
         )
         .on_hover_text(gettext(
@@ -1067,7 +1067,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         &gettext(app.locale, "Connect to a device"),
     );
     ui.ctx().data_mut(|data| {
-        data.insert_temp(egui::Id::new(super::devices::BUTTON_RECT_ID), devices.rect)
+        data.insert_temp(egui::Id::unique(super::devices::BUTTON_RECT_ID), devices.rect)
     });
     if devices.clicked() {
         app.actions.push(Action::ToggleDevicesPopup);

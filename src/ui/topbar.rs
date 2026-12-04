@@ -48,7 +48,7 @@ const LEAD_GUESS: f32 = super::widgets::PAGE_PADDING + 2.0 * 32.0 + 3.0 * ITEM_S
 const BADGE_CHIP: f32 = 15.0 + BADGE_PADDING_Y;
 
 fn lead_id() -> egui::Id {
-    egui::Id::new("topbar-lead")
+    egui::Id::unique("topbar-lead")
 }
 
 /// The narrowest the bar, and so the page under it, can be before its
@@ -128,7 +128,7 @@ fn badge(
     // Collapsed to its icon the badge has no text on screen, so its label
     // reaches a screen reader as the widget's name.
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), galley.text())
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), galley.text())
     });
     ui.painter().rect_filled(
         rect,
@@ -169,7 +169,7 @@ fn nav_button(
             Sense::hover()
         },
     );
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, tooltip));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip));
     if ui.is_rect_visible(rect) {
         let fill = if palette.dark {
             egui::Color32::from_black_alpha(90)
@@ -352,7 +352,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ui.ctx().data_mut(|data| data.insert_temp(lead_id(), lead));
             let fit = topbar_fit(search_room, controls, badges(true), badges(false));
             let search_width = fit.search;
-            let id = egui::Id::new("global-search");
+            let id = egui::Id::unique("global-search");
             let before = app.search.query.clone();
             if app.search.focus_requested {
                 app.search.focus_requested = false;
@@ -433,7 +433,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 };
                 response.widget_info(|| {
                     egui::WidgetInfo::labeled(
-                        egui::WidgetType::Button,
+                        egui::Role::Button,
                         ui.is_enabled(),
                         &account_label,
                     )
