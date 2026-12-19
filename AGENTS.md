@@ -41,7 +41,8 @@ These instructions add implementation constraints for coding agents.
   fork or source (see Pull requests below):
   `.github/scripts/check-dependency-sources.py` fails CI on one.
 - egui is stock 0.38 from crates.io; winit still comes from crmne/winit
-  apps-0.30. fastframe comes from aspcartman/fastframe, pinned by rev; move
+  apps-0.30, held before `Ime::DeleteSurrounding`, which stock egui-winit
+  does not handle. fastframe comes from aspcartman/fastframe, pinned by rev; move
   all its crates together.
 - The UI draws with wgpu only; macOS builds carry no OpenGL. MilkDrop
   (OpenGL, libprojectM) compiles under `cfg(milkdrop)`, which build.rs sets

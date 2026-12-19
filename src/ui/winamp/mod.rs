@@ -973,6 +973,8 @@ pub(super) fn menu<R>(
     popup.style(style).show(|ui| {
         crate::autoscroll::show(
             ui,
+            // egui's own salt for a scroll area that names none.
+            "scroll_area",
             egui::ScrollArea::vertical().max_height(menu_limit(ui)),
             egui::Vec2b::new(false, true),
             contents,

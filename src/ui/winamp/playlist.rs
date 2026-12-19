@@ -772,6 +772,8 @@ fn list_menu(app: &mut App, ui: &mut egui::Ui, rows: &[Row], queue_uris: &[Strin
     ui.menu_button(gettext(locale, "Load list").as_ref(), |ui| {
         crate::autoscroll::show(
             ui,
+            // egui's own salt for a scroll area that names none.
+            "scroll_area",
             egui::ScrollArea::vertical().max_height(super::menu_limit(ui)),
             egui::Vec2b::new(false, true),
             |ui| {

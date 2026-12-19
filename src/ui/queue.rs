@@ -37,7 +37,7 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
 pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let fit = super::yielding_panel(
-        ui.ctx(),
+        ui,
         "queue-panel",
         theme::SIDE_PANEL_MIN_WIDTH..=560.0,
         app.settings.queue_width,
@@ -116,8 +116,8 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         }
         crate::autoscroll::show(
             ui,
+            "queue-panel-scroll",
             egui::ScrollArea::vertical()
-                .id_salt("queue-panel-scroll")
                 .auto_shrink([false, false])
                 // Keep rows and headings clear of the scroll bar.
                 .content_margin(egui::Margin {
@@ -138,9 +138,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     // also draws clamped copies of widths chosen elsewhere (the
     // fullscreen column shares this setting below the panel minimum),
     // and those must never overwrite the remembered width.
-    if (width - app.settings.queue_width).abs() > 1.0
-        && super::panel_dragged(ui.ctx(), "queue-panel")
-    {
+    if (width - app.settings.queue_width).abs() > 1.0 && super::panel_dragged(ui, "queue-panel") {
         app.settings.queue_width = width;
         app.actions.push(Action::SettingsChanged);
     }
@@ -265,8 +263,8 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     }
     crate::autoscroll::show(
         ui,
+        "queue-fullscreen-scroll",
         egui::ScrollArea::vertical()
-            .id_salt("queue-fullscreen-scroll")
             .auto_shrink([false, false])
             // Keep rows and headings clear of the scroll bar.
             .content_margin(egui::Margin {
@@ -422,7 +420,6 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
                 context: &context,
                 show_cover: true,
                 show_album: !compact,
-                show_artist: false,
                 added_at: None,
                 added_by: None,
                 show_added_by: false,
@@ -684,7 +681,6 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
                 context: &context,
                 show_cover: true,
                 show_album: false,
-                show_artist: false,
                 added_at: entry.played_at.as_deref(),
                 added_by: None,
                 show_added_by: false,
@@ -750,7 +746,6 @@ fn queue_row(app: &mut App, ui: &mut egui::Ui, index: usize, compact: bool, shif
             context: &RowContext::Queue,
             show_cover: true,
             show_album: !compact,
-            show_artist: false,
             added_at: None,
             added_by: None,
             show_added_by: false,

@@ -210,7 +210,13 @@ mod tests {
             .collect();
         let palette = crate::theme::Palette::dark();
         let ctx = egui::Context::default();
-        ctx.set_fonts(fastframe_fonts::FontSetup::default().definitions());
+        // The app's own face (`theme::install_fonts`): FontSetup draws the
+        // platform's interface face by default.
+        ctx.set_fonts(
+            fastframe_fonts::FontSetup::default()
+                .primary(fastframe_fonts::Primary::Inter)
+                .definitions(),
+        );
         let mut previews = SkinPreviews::default();
         let mut slowest = std::time::Duration::ZERO;
         let mut total = std::time::Duration::ZERO;
