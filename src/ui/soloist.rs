@@ -510,7 +510,10 @@ fn downloading(app: &mut App, ui: &mut egui::Ui, received: u64, total: u64) {
     }
 }
 
-/// A thin bar in the accent colour; without a known size, a sliding segment.
+/// A thin bar in the accent colour; without a known size, a sliding segment
+/// on fastframe-ui's 30 frames a second grid for continuous indicators,
+/// held still in a background window and, in the middle, under reduced
+/// motion.
 pub(super) fn progress_bar(
     ui: &mut egui::Ui,
     palette: &theme::Palette,
@@ -528,9 +531,9 @@ pub(super) fn progress_bar(
             egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * fraction, rect.height()))
         }
         None => {
-            ui.ctx().request_repaint();
             let width = rect.width() * 0.3;
-            let phase = (ui.input(|input| input.time) * 0.5).fract() as f32;
+            let phase = fastframe_ui::motion::indicator_time(ui, fastframe_ui::motion::SMOOTH_FPS)
+                .map_or(0.5, |time| (time * 0.5).fract() as f32);
             let left = rect.left() - width + (rect.width() + width) * phase;
             egui::Rect::from_min_max(
                 egui::pos2(left.max(rect.left()), rect.top()),
@@ -1058,5 +1061,24 @@ fn status_control(app: &mut App, ui: &mut egui::Ui) {
         None => {
             theme::spinner(ui, 16.0, palette.secondary);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Without a known size the bar's segment slides on the 30 frames a
+    /// second grid, not at the display's rate, and holds still in a
+    /// background window.
+    #[test]
+    fn the_sliding_bar_keeps_to_thirty_frames_a_second() {
+        let palette = crate::theme::Palette::dark();
+        let frames = crate::theme::tests::frames_in_two_seconds(true, |ui| {
+            super::progress_bar(ui, &palette, None, "Downloading");
+        });
+        assert!((58..=64).contains(&frames), "{frames} frames in 2 s");
+        let frames = crate::theme::tests::frames_in_two_seconds(false, |ui| {
+            super::progress_bar(ui, &palette, None, "Downloading");
+        });
+        assert!(frames <= 3, "{frames} frames in 2 s in the background");
     }
 }

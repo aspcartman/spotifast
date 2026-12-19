@@ -1443,7 +1443,7 @@ mod tests {
 
     fn artwork_test_loader(runtime: &tokio::runtime::Runtime, dir: PathBuf) -> ArtLoader {
         ArtLoader::new(
-            reqwest::Client::builder()
+            crate::http::plain_builder()
                 .no_proxy()
                 .timeout(Duration::from_secs(10))
                 .build()
@@ -1993,7 +1993,7 @@ mod tests {
             .build()
             .expect("a runtime to hand the loader");
         let loader = ArtLoader::new(
-            reqwest::Client::new(),
+            crate::http::plain_client(),
             runtime.handle().clone(),
             dir.clone(),
         );
@@ -2249,7 +2249,7 @@ mod tests {
             .build()
             .expect("a runtime to hand the loader");
         let loader = ArtLoader::new(
-            reqwest::Client::new(),
+            crate::http::plain_client(),
             runtime.handle().clone(),
             dir.clone(),
         );
@@ -2518,7 +2518,7 @@ mod tests {
             .build()
             .expect("a runtime for eviction");
         let loader = ArtLoader::new(
-            reqwest::Client::new(),
+            crate::http::plain_client(),
             runtime.handle().clone(),
             dir.clone(),
         );
@@ -3115,7 +3115,7 @@ mod tests {
             .build()
             .expect("a runtime for disk reload");
         let loader = ArtLoader::new(
-            reqwest::Client::new(),
+            crate::http::plain_client(),
             runtime.handle().clone(),
             dir.clone(),
         );

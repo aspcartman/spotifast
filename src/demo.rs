@@ -1626,9 +1626,9 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             // The update window of a copy that can't update itself, for
             // each way Spotifast is installed.
-            "update-aur" | "update-homebrew" | "update-copr" | "update-nixos" | "update-deb"
-            | "update-rpm" | "update-flatpak" | "update-appimage" => {
-                use crate::updates::{Manager, Notice, Route};
+            "update-aur" | "update-homebrew" | "update-apt" | "update-copr" | "update-nixos"
+            | "update-deb" | "update-flatpak" | "update-appimage" => {
+                use crate::updates::{Manager, Notice, Origin, Route};
                 let version = "0.18.0";
                 let file = |name: &str| {
                     format!(
@@ -1645,19 +1645,14 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                         Manager::HomebrewCask,
                         Some("brew upgrade --cask spotifast"),
                     )),
-                    "update-copr" => Some(Route::Copr {
-                        command: Some("sudo dnf upgrade --refresh spotifast".into()),
-                    }),
+                    "update-apt" => Some(managed(
+                        Manager::Apt,
+                        Some("sudo apt update && sudo apt install --only-upgrade spotifast"),
+                    )),
+                    "update-copr" => Some(Route::Repository { from: Origin::Copr }),
                     "update-nixos" => Some(managed(Manager::Nix, None)),
-                    "update-deb" => Some(Route::Deb {
-                        download: file("spotifast_0.18.0_amd64.deb"),
-                        command: "sudo apt install ~/Downloads/spotifast_0.18.0_amd64.deb".into(),
-                    }),
-                    "update-rpm" => Some(Route::Rpm {
-                        command: format!(
-                            "sudo dnf install {}",
-                            file("spotifast-0.18.0-1.x86_64.rpm")
-                        ),
+                    "update-deb" => Some(Route::Repository {
+                        from: Origin::Download,
                     }),
                     "update-flatpak" => Some(Route::FlatpakBundle {
                         download: file("spotifast-v0.18.0-x86_64.flatpak"),
@@ -2377,10 +2372,28 @@ mod tests {
         label: &str,
         role: egui::accesskit::Role,
     ) -> egui::accesskit::NodeId {
+        use egui::accesskit::Role;
+        // fastframe-ui names its menu rows menu items, its checked menu
+        // rows menu item check boxes and its switches switches, where
+        // Spotifast's own widgets said button and check box.
+        let same = |found: Role| {
+            found == role
+                || (role == Role::Button
+                    && matches!(found, Role::MenuItem | Role::MenuItemCheckBox))
+                || (role == Role::CheckBox
+                    && matches!(found, Role::Switch | Role::MenuItemCheckBox))
+        };
         tree.nodes
             .iter()
-            .find(|(_, node)| node.label() == Some(label) && node.role() == role)
-            .unwrap_or_else(|| panic!("missing {label:?} with role {role:?}"))
+            .find(|(_, node)| node.label() == Some(label) && same(node.role()))
+            .unwrap_or_else(|| {
+                let named: Vec<_> = tree
+                    .nodes
+                    .iter()
+                    .filter_map(|(_, node)| Some((node.label()?, node.role())))
+                    .collect();
+                panic!("missing {label:?} with role {role:?} among {named:?}")
+            })
             .0
     }
 
@@ -2808,11 +2821,30 @@ mod tests {
             app.locale = locale;
             let translated = accessible_frame(&ctx, &mut app, vec![]);
             assert_eq!(translated.focus, pause, "translation must retain focus");
-            for ((source, role), id) in controls.iter().zip(ids) {
+            // Ask the control itself for its new name: two controls can
+            // share one, as German calls both Previous and Back "Zurück",
+            // and the first node with a name is not always the one meant.
+            for ((source, _), id) in controls.iter().zip(ids) {
+                let node = translated
+                    .nodes
+                    .iter()
+                    .find(|(node, _)| *node == id)
+                    .map(|(_, node)| node)
+                    .unwrap_or_else(|| panic!("translation must retain the {source} control"));
                 assert_eq!(
-                    accessible_node(&translated, &gettext(locale, source), *role),
-                    id,
-                    "translation must retain the {source} control"
+                    node.label(),
+                    Some(&*gettext(locale, source)),
+                    "translation must rename the {source} control"
+                );
+                let english_role = english
+                    .nodes
+                    .iter()
+                    .find(|(node, _)| *node == id)
+                    .map(|(_, node)| node.role());
+                assert_eq!(
+                    Some(node.role()),
+                    english_role,
+                    "translation must keep the {source} control's role"
                 );
             }
 
@@ -2990,7 +3022,18 @@ mod tests {
             assert!(app.manual_queue.is_empty());
             assert_eq!(app.queue.get().unwrap().queue, rows[2..]);
             let tree = accessible_frame(&ctx, &mut app, vec![]);
-            let recent = accessible_node(&tree, &gettext(locale, "Recent"), Role::Button);
+            // The queue panel's tab, on the right: in Chinese the library's
+            // Recently played sort shares its label.
+            let recent = tree
+                .nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.label() == Some(&*gettext(locale, "Recent"))
+                        && node.role() == Role::Button
+                        && node.bounds().is_some_and(|bounds| bounds.x0 > 640.0)
+                })
+                .unwrap_or_else(|| panic!("missing the queue's Recent tab in {locale:?}"))
+                .0;
             accessible_frame(
                 &ctx,
                 &mut app,
@@ -3566,7 +3609,12 @@ mod tests {
             let bounds = tree
                 .nodes
                 .iter()
-                .find(|(_, node)| node.role() == Role::Button && node.label() == Some(label))
+                // The sidebar's row is a button; the menu's rows are
+                // fastframe-ui menu items.
+                .find(|(_, node)| {
+                    matches!(node.role(), Role::Button | Role::MenuItem)
+                        && node.label() == Some(label)
+                })
                 .unwrap_or_else(|| panic!("missing button {label}"))
                 .1
                 .bounds()
@@ -4026,9 +4074,11 @@ mod tests {
             if setup {
                 assert_eq!(app.page(), &Page::Settings);
                 accessible_frame(&ctx, &mut app, vec![]);
-                assert!(ctx.memory(|memory| {
-                    memory.has_focus(egui::Id::unique("personal-web-client-id"))
-                }));
+                assert!(
+                    ctx.memory(
+                        |memory| memory.has_focus(egui::Id::unique("personal-web-client-id"))
+                    )
+                );
             }
             app.backend.shutdown();
         }
@@ -4848,7 +4898,6 @@ mod tests {
                                 context: &context,
                                 show_cover: false,
                                 show_album: false,
-                                show_artist: false,
                                 added_at: None,
                                 added_by: None,
                                 show_added_by: false,
@@ -4957,7 +5006,6 @@ mod tests {
                                     context: &context,
                                     show_cover: false,
                                     show_album: false,
-                                    show_artist: false,
                                     added_at: None,
                                     added_by: None,
                                     show_added_by: false,
@@ -5081,7 +5129,6 @@ mod tests {
                                 context,
                                 show_cover: false,
                                 show_album: false,
-                                show_artist: false,
                                 added_at: None,
                                 added_by: None,
                                 show_added_by: false,
@@ -6159,12 +6206,14 @@ mod tests {
         check_both(&mut app);
         // The margin at the bar's left edge, beside the cover.
         let outside = egui::pos2(6.0, 796.0);
+        // Pressed and released in one frame, as a quick click arrives.
         accessible_frame(
             &ctx,
             &mut app,
             pointer_click(outside, egui::PointerButton::Primary),
         );
         accessible_frame(&ctx, &mut app, vec![]);
+        assert!(!egui::Popup::is_any_open(&ctx), "a click outside closes it");
         assert!(asked(&app).is_empty(), "a click outside changes nothing");
 
         // Kept checks would uncheck both here, and Done would ask nothing.
@@ -6201,9 +6250,13 @@ mod tests {
                         },
                         |ui| {
                             if multiple {
-                                crate::ui::widgets::picked_menu(ui, app, &songs, &[], None);
+                                crate::ui::widgets::open_menu(ui, |ui| {
+                                    crate::ui::widgets::picked_menu(ui, app, &songs, &[], None)
+                                });
                             } else {
-                                crate::ui::widgets::item_menu(ui, app, &songs[0], None, None);
+                                crate::ui::widgets::open_menu(ui, |ui| {
+                                    crate::ui::widgets::item_menu(ui, app, &songs[0], None, None)
+                                });
                             }
                         },
                     );
@@ -6275,13 +6328,17 @@ mod tests {
                 },
                 |ui| {
                     if show_parent {
-                        crate::ui::widgets::picked_menu(ui, app, &songs, &[], None);
+                        crate::ui::widgets::open_menu(ui, |ui| {
+                            crate::ui::widgets::picked_menu(ui, app, &songs, &[], None)
+                        });
                     }
                 },
             );
             output.textures_delta.clear();
             output
         };
+        // A menu's first frame only measures it.
+        draw(&mut app, true, vec![]);
         let tree = draw(&mut app, true, vec![])
             .platform_output
             .accesskit_update
@@ -6307,16 +6364,26 @@ mod tests {
                 .iter()
                 .any(|(_, node)| node.label() == Some("Sunday morning"))
         );
-        draw(
-            &mut app,
-            true,
-            vec![keyboard(egui::Key::Escape, egui::Modifiers::NONE)],
-        );
+        // Escape goes one step at a time, as fastframe-ui's menus do: out
+        // of the filter field, then out of the submenu, then out of the
+        // menu it opened from.
+        for _ in 0..3 {
+            assert!(egui::Popup::is_any_open(&ctx));
+            draw(
+                &mut app,
+                true,
+                vec![keyboard(egui::Key::Escape, egui::Modifiers::NONE)],
+            );
+        }
         assert!(!egui::Popup::is_any_open(&ctx));
         // A closed outer context menu no longer draws its submenu at all.
         draw(&mut app, false, vec![]);
+        // Open the menu again (Escape closed it), measured first.
+        egui::Popup::open_id(&ctx, egui::Id::unique("spotifast-test-menu"));
+        draw(&mut app, true, vec![]);
         draw(&mut app, true, vec![]);
         draw(&mut app, true, open());
+        draw(&mut app, true, vec![]);
         let tree = draw(&mut app, true, vec![])
             .platform_output
             .accesskit_update
@@ -6347,11 +6414,17 @@ mod tests {
                     events,
                     ..Default::default()
                 },
-                |ui| crate::ui::widgets::picked_menu(ui, app, &songs, &[], None),
+                |ui| {
+                    crate::ui::widgets::open_menu(ui, |ui| {
+                        crate::ui::widgets::picked_menu(ui, app, &songs, &[], None)
+                    });
+                },
             );
             output.textures_delta.clear();
             output.platform_output.accesskit_update.unwrap()
         };
+        // A menu's first frame only measures it.
+        draw(&mut app, vec![]);
         let tree = draw(&mut app, vec![]);
         let add = accessible_node(&tree, "Add to playlist", Role::Button);
         draw(&mut app, vec![accessible_action(add, Action::Click, None)]);
@@ -6585,7 +6658,6 @@ mod tests {
                         context: &context,
                         show_cover: false,
                         show_album: false,
-                        show_artist: false,
                         added_at: Some("2026-01-01T00:00:00Z"),
                         added_by: None,
                         show_added_by: false,
@@ -6979,6 +7051,68 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Hovering the player bar's play button with a custom dark theme fills
+    /// it in the theme's text colour, never a hard-coded white (#1426).
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_play_buttons_hover_follows_a_custom_theme() {
+        let (ctx, mut app) = accessible_app("player-bar-play-hover");
+        app.palette = crate::theme::Palette {
+            text: egui::Color32::from_rgb(0xff, 0x00, 0x3c),
+            accent: egui::Color32::from_rgb(0xff, 0x00, 0x3c),
+            accent_hover: egui::Color32::from_rgb(0xff, 0x29, 0x5b),
+            on_accent: egui::Color32::from_rgb(0x06, 0x04, 0x00),
+            ..crate::theme::Palette::dark()
+        };
+        let mut time = 0.0;
+        let mut draw = |app: &mut App, pos: egui::Pos2| {
+            time += 1.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 800.0),
+                    )),
+                    time: Some(time),
+                    events: vec![egui::Event::PointerMoved(pos)],
+                    ..Default::default()
+                },
+                |ui| crate::ui::player_bar::show(app, ui),
+            );
+            output.textures_delta.clear();
+            // The play disc is the bar's only circle this large.
+            fn discs(shape: &egui::epaint::Shape, found: &mut Vec<egui::Color32>) {
+                match shape {
+                    egui::epaint::Shape::Circle(circle) if circle.radius > 17.0 => {
+                        found.push(circle.fill);
+                    }
+                    egui::epaint::Shape::Vec(shapes) => {
+                        shapes.iter().for_each(|shape| discs(shape, found));
+                    }
+                    _ => {}
+                }
+            }
+            let mut found = Vec::new();
+            output
+                .shapes
+                .iter()
+                .for_each(|clipped| discs(&clipped.shape, &mut found));
+            found
+        };
+
+        // #when the pointer rests on the play button
+        let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
+        for _ in 0..3 {
+            draw(&mut app, play);
+        }
+        let fills = draw(&mut app, play);
+
+        // #then the disc grows in the theme's own hover, not white
+        assert_eq!(fills, vec![app.palette.text_hover()]);
+        assert_ne!(fills[0], egui::Color32::WHITE);
+        app.backend.shutdown();
+    }
+
     #[test]
     fn loading_collections_keep_their_hero_layout() {
         fn playlist(app: &mut App, ui: &mut egui::Ui) {
@@ -7258,7 +7392,10 @@ mod tests {
         // never opens a browser.
         let (ctx, mut app) = accessible_app("theme-guide");
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::unique("settings-filter"), "Appearance".to_string())
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "Appearance".to_string(),
+            )
         });
         for _ in 0..3 {
             view_frame(&ctx, &mut app, vec![], crate::ui::settings::show);
@@ -7284,7 +7421,10 @@ mod tests {
         let (ctx, mut app) = accessible_app("custom-theme-picker");
         app.open(Page::Settings);
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::unique("settings-filter"), "Appearance".to_string())
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "Appearance".to_string(),
+            )
         });
         let mut palette = crate::theme::Palette::light();
         palette.accent = egui::Color32::from_rgb(140, 63, 165);
@@ -7353,7 +7493,10 @@ mod tests {
         let (ctx, mut app) = accessible_app("start-with-computer");
         app.backend.shutdown();
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::unique("settings-filter"), "Start with".to_string())
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "Start with".to_string(),
+            )
         });
         for _ in 0..3 {
             view_frame(&ctx, &mut app, vec![], crate::ui::settings::show);
@@ -7406,7 +7549,10 @@ mod tests {
         app.backend.shutdown();
         app.open(Page::Settings);
         ctx.data_mut(|data| {
-            data.insert_temp(egui::Id::unique("settings-filter"), "Appearance".to_string())
+            data.insert_temp(
+                egui::Id::unique("settings-filter"),
+                "Appearance".to_string(),
+            )
         });
         let theme = |filename: &str, palette| crate::theme::CustomTheme {
             filename: filename.into(),
@@ -7732,7 +7878,8 @@ mod tests {
                 .nodes
                 .iter()
                 .find(|(_, node)| {
-                    node.role() == egui::accesskit::Role::Button
+                    // A fastframe-ui menu row.
+                    node.role() == egui::accesskit::Role::MenuItem
                         && node.label() == Some("Song title")
                 })
                 .and_then(|(_, node)| node.bounds())
@@ -7791,7 +7938,11 @@ mod tests {
                         events,
                         ..Default::default()
                     },
-                    |ui| crate::ui::widgets::item_menu(ui, app, &song, None, None),
+                    |ui| {
+                        crate::ui::widgets::open_menu(ui, |ui| {
+                            crate::ui::widgets::item_menu(ui, app, &song, None, None)
+                        });
+                    },
                 );
                 output.textures_delta.clear();
                 menu_text(&output)
@@ -12975,13 +13126,17 @@ mod tests {
                     ..Default::default()
                 },
                 |ui| {
-                    crate::ui::widgets::item_menu(ui, app, item, Some(context), Some(1));
+                    crate::ui::widgets::open_menu(ui, |ui| {
+                        crate::ui::widgets::item_menu(ui, app, item, Some(context), Some(1))
+                    });
                 },
             );
             output.textures_delta.clear();
             menu_text(&output)
         };
-        // The unsorted menu offers positional moves and removal.
+        // The unsorted menu offers positional moves and removal. A menu's
+        // first frame only measures it.
+        paint(&ctx, &mut app, &item, &unsorted, vec![]);
         let painted = paint(&ctx, &mut app, &item, &unsorted, vec![]);
         for label in ["Move up", "Move down", "Remove from this playlist"] {
             assert!(
@@ -13028,7 +13183,15 @@ mod tests {
             context_uri: "spotify:playlist:pl1".into(),
             editable_playlist: None,
         };
+        // The click closed the menu: open it again, measured first.
+        egui::Popup::open_id(&ctx, egui::Id::unique("spotifast-test-menu"));
+        paint(&ctx, &mut app, &item, &readonly, vec![]);
         let painted = paint(&ctx, &mut app, &item, &readonly, vec![]);
+        assert!(
+            painted.iter().any(|(text, _)| text == "Save to Liked Songs"
+                || text == "Remove from Liked Songs"),
+            "the read-only menu is drawn"
+        );
         assert!(
             !painted
                 .iter()
@@ -13051,18 +13214,21 @@ mod tests {
                     ..Default::default()
                 },
                 |ui| {
-                    crate::ui::widgets::picked_menu(
-                        ui,
-                        app,
-                        songs,
-                        &[],
-                        Some(&("pl1".to_string(), None)),
-                    );
+                    crate::ui::widgets::open_menu(ui, |ui| {
+                        crate::ui::widgets::picked_menu(
+                            ui,
+                            app,
+                            songs,
+                            &[],
+                            Some(&("pl1".to_string(), None)),
+                        );
+                    });
                 },
             );
             output.textures_delta.clear();
             menu_text(&output)
         };
+        frame(&ctx, &mut app, &songs, vec![]);
         let text = frame(&ctx, &mut app, &songs, vec![]);
         let remove = text
             .iter()
@@ -13589,9 +13755,12 @@ mod tests {
                         output.textures_delta.clear();
                     }
                     let rect = |name: &str| {
-                        egui::containers::panel::PanelState::load(&ctx, egui::Id::unique(name))
-                            .expect("the panel was drawn")
-                            .outer_rect
+                        egui::containers::panel::PanelState::load(
+                            &ctx,
+                            crate::ui::root_panel_id(name),
+                        )
+                        .expect("the panel was drawn")
+                        .outer_rect
                     };
                     let side = rect(&format!("{panel}-panel"));
                     let library = rect("sidebar");
@@ -13599,7 +13768,9 @@ mod tests {
                     assert_eq!(side.top(), library.top(), "{panel} at {width} in {theme}");
                     assert_eq!(side.top(), 0.0, "{panel} must start at the window top");
                     assert_eq!(side.bottom(), player.top());
-                    let search = ctx.read_response(egui::Id::unique("global-search")).unwrap();
+                    let search = ctx
+                        .read_response(egui::Id::unique("global-search"))
+                        .unwrap();
                     assert!(side.top() < search.rect.top());
                 }
             }
@@ -13891,8 +14062,8 @@ mod tests {
                     unit: egui::MouseWheelUnit::Line,
                     delta: egui::vec2(0.0, -notches),
                     phase: egui::TouchPhase::Move,
-                    source: egui::MouseWheelSource::Unknown,
                     modifiers: egui::Modifiers::NONE,
+                    source: egui::MouseWheelSource::Unknown,
                 },
             ]
         };

@@ -1,11 +1,10 @@
 //! Right-to-left text support for egui.
 //!
-//! The crmne egui fork (emilk/egui#8577) used to split font
+//! The crmne egui fork (emilk/egui#8577), which this build does not use, splits font
 //! runs where the Unicode bidi level changes and shapes each in its resolved
-//! direction, so letters join and brackets mirror, but it still places the
-//! shaped runs left to right in logical order. [`reorder`] moves them into
-//! visual order after layout. The glyph vector stays in logical order with
-//! each glyph's `rtl` flag set, so carets and hit-testing follow the text.
+//! direction, but places the shaped runs left to right in logical order.
+//! [`reorder`] hands the laid-out galley to fastframe-ui's reordering, which
+//! moves them into visual order.
 //!
 //! [`layout`] handles wrapped and truncated text one row at a time and
 //! places ellipses at the left reading edge.
@@ -24,23 +23,7 @@ pub const ELLIPSIS: char = '\u{2026}';
 /// ASCII never does, and most text is ASCII, so that check comes first and
 /// costs nothing per frame.
 pub fn is_rtl(text: &str) -> bool {
-    if text.is_ascii() {
-        return false;
-    }
-    for character in text.chars() {
-        match bidi_class(character) {
-            BidiClass::L => return false,
-            BidiClass::R | BidiClass::AL => return true,
-            _ => {}
-        }
-    }
-    false
-}
-
-/// Whether the text holds a right-to-left letter anywhere, so its runs need
-/// reordering even when the paragraph reads left to right.
-pub fn has_rtl(text: &str) -> bool {
-    !text.is_ascii() && text.chars().any(is_strong_rtl)
+    !text.is_ascii() && fastframe_ui::bidi::message_rtl(text)
 }
 
 /// The edge the text should hug.
@@ -77,7 +60,7 @@ pub fn layout(
     max_rows: usize,
     overflow: Option<char>,
 ) -> Arc<Galley> {
-    if !has_rtl(text) {
+    if !fastframe_ui::bidi::has_rtl(text) {
         let mut job = LayoutJob::simple(text.to_owned(), font, color, wrap_width);
         job.wrap.max_rows = max_rows;
         job.wrap.break_anywhere = false;
@@ -226,7 +209,7 @@ pub fn paint_line(
     font: FontId,
     color: Color32,
 ) -> Rect {
-    if !has_rtl(text) {
+    if !fastframe_ui::bidi::has_rtl(text) {
         return painter.text(pos2(left, y), Align2::LEFT_CENTER, text, font, color);
     }
     let galley = layout_line(painter, text, font, color);
@@ -238,18 +221,14 @@ pub fn paint_line(
     painter.galley(rect.min, galley, color);
     rect
 }
-/// Puts each row of a galley laid out in logical order into visual order.
-///
-/// Upstream egui 0.37 keeps no per-glyph cluster or direction, which the
-/// crmne fork used to move shaped runs. Without them a run cannot be moved
-/// safely, so this leaves the galley in logical order: right-to-left text
-/// still aligns and wraps from the right, but mixed-direction runs are not
-/// reordered.
-pub fn reorder(_galley: &mut Arc<Galley>) {}
 
-/// A letter of a right-to-left script.
-fn is_strong_rtl(character: char) -> bool {
-    matches!(bidi_class(character), BidiClass::R | BidiClass::AL)
+/// Puts each row of a galley laid out in logical order into visual order,
+/// with fastframe-ui's reordering. Stock egui keeps no per-glyph cluster or
+/// direction, so without `FASTFRAME_EGUI_BIDI` (see fastframe-ui) that leaves
+/// the galley alone: right-to-left text still aligns and wraps from the
+/// right, but mixed-direction runs stay in logical order.
+pub fn reorder(galley: &mut Arc<Galley>) {
+    *galley = fastframe_ui::bidi::reorder(Arc::clone(galley));
 }
 
 #[cfg(test)]

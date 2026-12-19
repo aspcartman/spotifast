@@ -644,9 +644,7 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
         .layout_no_wrap(label.to_string(), theme::bold(15.0), color);
     let size = Vec2::new(ui.available_width().min(300.0), 46.0);
     let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label)
-    });
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
     let fill = if muted {
         palette.surface_active
     } else if !ui.is_enabled() {
@@ -745,8 +743,8 @@ mod tests {
             egui::Event::MouseWheel {
                 unit: egui::MouseWheelUnit::Point,
                 phase: egui::TouchPhase::Move,
-                source: egui::MouseWheelSource::Unknown,
                 delta: egui::vec2(0.0, -1000.0),
+                source: egui::MouseWheelSource::Unknown,
                 modifiers: egui::Modifiers::NONE,
             },
         ]);

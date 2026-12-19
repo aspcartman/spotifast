@@ -432,11 +432,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     name.as_str().into()
                 };
                 response.widget_info(|| {
-                    egui::WidgetInfo::labeled(
-                        egui::Role::Button,
-                        ui.is_enabled(),
-                        &account_label,
-                    )
+                    egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &account_label)
                 });
                 if ui.is_rect_visible(rect) {
                     let fill = if response.hovered() || response.has_focus() {
@@ -477,11 +473,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 }
                 theme::focus_ring(ui, &response);
                 let response = response.on_hover_text(&name);
-                egui::Popup::menu(&response)
-                    .frame(super::widgets::menu_frame(&palette))
-                    .align(egui::RectAlign::BOTTOM_END)
-                    .show(|ui| {
-                        ui.set_width(200.0);
+                fastframe_ui::Menu::new()
+                    .min_width(200.0)
+                    .max_width(200.0)
+                    .placement(fastframe_ui::PopoverPlacement::BottomEnd)
+                    .show(&response, |menu| {
+                        let ui = menu.ui();
                         ui.add_space(4.0);
                         // The plan sits right under the name, as one block:
                         // a row of its own each would put a control's height
@@ -503,6 +500,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                                 }
                             });
                         });
+                        let ui = menu;
                         super::widgets::menu_separator(ui, &palette);
                         if super::widgets::menu_item(
                             ui,
